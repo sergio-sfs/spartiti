@@ -1,6 +1,7 @@
 'use strict';
 /* aiuto in ogni pannello, swipe laterale, zoom con due dita, brano intero in memoria */
 const AIUTI=[
+[/Accorda/,['Scegli misura e nota, poi dai un colpo al timpano e attendi un secondo.','La barra al centro e verde = intonato; segui «tendi» o «allenta».','«Auto» (nel menu delle note) riconosce la nota del timpano scelto.']],
 [/Opzioni/,['Volume: oltre 100% amplifica.','Suono della mia parte: «Automatico» usa lo strumento scelto in alto, oppure scegli un altro timbro.','Click: metronomo durante l’ascolto.','Altri muti: senti solo la tua parte; vale nella vista «Risalto».','Parti dalla battuta: punto di inizio.','PDF e stampa, Condividi, Suona e confronta (ti ascolta col microfono).']],
 [/Ripetizione/,['Ripeti tutto lo spartito o solo un gruppo di battute, per studiare un passaggio.','«Spenta» torna all’ascolto normale.']],
 [/Volume/,['Regola il volume dell’app (oltre 100% amplifica) e premi «Prova».','Usa anche i tasti volume del dispositivo.']],

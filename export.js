@@ -28,7 +28,7 @@ async function shareSheet(s){const file=new File([JSON.stringify({songs:[await p
 const menuOld=songMenu;songMenu=s=>{menuOld(s);const l=$('#sbody .list');l.lastChild.before(btn('🖨 PDF e stampa',()=>pdfSheet(s)),btn('📤 Condividi brano',()=>shareSheet(s)))};
 $('#xOpt').addEventListener('click',()=>{if(X?.osmd){const s=X.s;$('#sbody').append(crow(btn('🖨 PDF e stampa',()=>pdfSheet(s)),btn('📤 Condividi',()=>shareSheet(s))))}});
 /* impostazioni generali; il ritardo del microfono (lat) resta proprio di ogni dispositivo */
-const SETTINGS=['colors','met','night','fit','screenOn','sens','goal','vol','hq'];
+const SETTINGS=['colors','met','night','fit','screenOn','sens','goal','vol','hq','la4','cassa','timpani'];
 function backupSettings(){return Object.fromEntries(SETTINGS.filter(k=>localStorage.getItem('bk_'+k)!==null).map(k=>[k,store.get(k,null)]))}
 /* ripristino: accetta anche da «Importa» e non duplica i brani inclusi */
 async function restore(file){const j=JSON.parse(await file.text());if(!Array.isArray(j.songs))throw Error();for(const{s,f,au}of j.songs){const blob=async u=>(await fetch(u)).blob(),blobs=await Promise.all(f.map(blob)),audioBlob=au&&await blob(au);
