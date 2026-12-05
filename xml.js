@@ -18,8 +18,12 @@ async function openXml(s){stop();const view=$('#xml');view.classList.add('on');$
  catch(e){console.error(e);$('#xBox').replaceChildren(el('p',{textContent:'Spartito non leggibile. Serve un file MusicXML (.musicxml, .mxl).',style:'color:#000;padding:20px'}))}}
 function xDraw(){const{osmd,s}=X;xStop();osmd.Sheet.Instruments.forEach((i,k)=>i.Visible=!s.only||k===s.part);osmd.zoom=s.zoom;osmd.render();osmd.cursor.show();X.steps=timeline();osmd.cursor.reset();X.at=0;
  $('#xOnly').textContent=s.only?'👤 Solo parte':s.bal?'⚖️ Pari':'👥 Risalto';$('#xBpm').textContent=s.speed;$('#xSpeed').value=s.speed;loopBtn();save(s)}
-const loopBtn=()=>{const b=$('#xLoop');b.classList.toggle('pri',!!X.s.loop);b.setAttribute('aria-pressed',!!X.s.loop)};
-$('#xLoop').onclick=()=>{if(!X?.osmd)return;X.s.loop=!X.s.loop;loopBtn();save(X.s);toast(X.s.loop?'Ripetizione attiva':'Ripetizione disattivata')};
+const loopBtn=()=>{const b=$('#xLoop'),s=X.s;b.classList.toggle('pri',!!s.loop);b.textContent=s.loop&&s.range?'🔂 '+s.range.join('-'):'🔁';b.setAttribute('aria-pressed',!!s.loop)};
+/* passi da suonare: tutto lo spartito oppure solo le battute scelte */
+function span(){const{steps,s}=X,all=[0,steps.length];if(!s.loop||!s.range)return all;const a=steps.findIndex(p=>p.bar>=s.range[0]-1),b=steps.findIndex(p=>p.bar>=s.range[1]);return a<0?all:[a,b<0?steps.length:b]}
+function setLoop(on,range){const s=X.s;s.loop=on;s.range=range;loopBtn();save(s);close();if(range){seek(span()[0]);$('#xBar').textContent='batt. '+range[0]}toast(on?range?`Ripeto le battute ${range[0]}-${range[1]}: premi ▶`:'Ripeto tutto lo spartito':'Ripetizione disattivata')}
+$('#xLoop').onclick=()=>{if(!X?.steps?.length)return;xStop();const s=X.s,bars=X.steps.at(-1).bar+1,now=(X.steps[X.at]?.bar||0)+1,clamp=v=>Math.max(1,Math.min(bars,Math.round(v)||1));let[a,b]=s.range||[now,Math.min(bars,now+3)];
+ sheet('🔁 Ripetizione',crow(btn('🔁 Tutto lo spartito',()=>setLoop(true,null),'opt'+(s.loop&&!s.range?' on':'')),btn('✖ Spenta',()=>setLoop(false,null),'opt'+(s.loop?'':' on'))),el('p',{textContent:`Oppure solo alcune battute (1-${bars}):`}),row(field('Dalla battuta',a,v=>a=v),field('Alla battuta',b,v=>b=v)),crow(btn('🔂 Ripeti queste battute',()=>{const x=clamp(a),y=clamp(b);setLoop(true,[Math.min(x,y),Math.max(x,y)])},'pri')))};
 function timeline(){const c=X.osmd.cursor,steps=[],ins=X.osmd.Sheet.Instruments;c.reset();let guard=0;
  while(!c.iterator.EndReached&&guard++<20000){const it=c.iterator,notes=[];for(const v of it.CurrentVoiceEntries||[])for(const n of v.Notes){if(n.isRest()||(n.NoteTie&&n.NoteTie.StartNote!==n))continue;const part=ins.indexOf(n.ParentStaffEntry.ParentStaff.ParentInstrument);let len=n.Length.RealValue;if(n.NoteTie)len=n.NoteTie.Notes.reduce((a,x)=>a+x.Length.RealValue,0);notes.push({part,len,h:n.halfTone})}
   steps.push({t:(it.currentEnrolledTimestamp||it.CurrentEnrolledTimestamp||it.currentTimeStamp).RealValue,bar:it.CurrentMeasureIndex,notes,len:Math.max(0,...(it.CurrentVoiceEntries||[]).flatMap(v=>v.Notes.map(n=>n.Length.RealValue)))});c.next()}
@@ -31,12 +35,12 @@ let play=playBase;
 function xStop(){if(!X)return;X.playing=false;clearInterval(X.iv);X.timers.forEach(clearTimeout);X.timers=[];$('#xPlay').textContent='▶'}
 function seek(i){const c=X.osmd.cursor;c.reset();for(let k=0;k<i;k++)c.next();X.at=i;follow()}
 function follow(){const e=X.osmd.cursor.cursorElement,box=$('#xBox');if(!e)return;const r=e.getBoundingClientRect(),b=box.getBoundingClientRect();if(r.top<b.top+10||r.bottom>b.bottom-40||r.left<b.left||r.right>b.right-20)box.scrollBy({top:r.top-b.top-b.height*.25,left:r.left-b.left-b.width*.2,behavior:'smooth'})}
-function xStart(){const me=X;if(!me?.steps?.length)return;audio();if(me.at>=me.steps.length-1)seek(0);me.playing=true;$('#xPlay').textContent='■';keepAwake();const whole=()=>240/me.s.speed;
+function xStart(){const me=X;if(!me?.steps?.length)return;audio();const[from,to]=span();if(me.at<from||me.at>=to-1)seek(from);me.playing=true;$('#xPlay').textContent='■';keepAwake();const whole=()=>240/me.s.speed;
  let i=me.at,next=ac.currentTime+.2;for(let k=0;k<4;k++)click(next+k*whole()/4,k?1:2);next+=whole();
- const tick=()=>{while(me.playing&&i<me.steps.length&&next<ac.currentTime+.15){const p=me.steps[i],idx=i;for(const n of p.notes)play(next,n,n.len*whole());
+ const tick=()=>{while(me.playing&&i<to&&next<ac.currentTime+.15){const p=me.steps[i],idx=i;for(const n of p.notes)play(next,n,n.len*whole());
    if(me.s.click){for(let q=Math.ceil(p.t*4-1e-6);q<(p.t+p.d)*4-1e-6;q++)click(next+(q/4-p.t)*whole(),0)}
    me.timers.push(setTimeout(()=>{if(!me.playing)return;if(idx>me.at){me.osmd.cursor.next();me.at=idx}follow();$('#xBar').textContent='batt. '+(p.bar+1)},Math.max(0,(next-ac.currentTime)*1000)));next+=p.d*whole();i++}
-  if(me.playing&&i>=me.steps.length&&ac.currentTime>next){xStop();if(me.s.loop){seek(0);xStart()}}};
+  if(me.playing&&i>=to&&ac.currentTime>next){xStop();if(me.s.loop){seek(from);xStart()}}};
  me.iv=setInterval(tick,25);tick()}
 const xs=()=>X?.osmd;
 $('#xPlay').onclick=()=>xs()&&(X.playing?xStop():xStart());
