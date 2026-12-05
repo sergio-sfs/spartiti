@@ -31,6 +31,5 @@ function pianoList(){const out=[];
 async function seedPiano(force){if(!force&&store.get('seeded5',0))return;const have=new Set((await db('songs','readonly',o=>o.getAll())).map(s=>s.builtin));
  for(const[dir,title,speed,beats,parts]of pianoList()){const name=title+' · piano';if(have.has(name))continue;const s=await addXml(name,new Blob([toXml(parts,beats)],{type:'text/xml'}));Object.assign(s,{builtin:name,folder:dir,speed,part:0,only:false,inst:['pf']});await save(s)}
  store.set('seeded5',1);await refresh()}
-addEventListener('DOMContentLoaded',()=>setTimeout(()=>seedAll().then(()=>seedPiano()).catch(console.error),0));
 const findPf=$('#bFind').onclick;
 $('#bFind').onclick=()=>{findPf();const b=[...$$('#sbody button')].find(x=>x.textContent.startsWith('📚'));b.onclick=async()=>{await seedAll(true);await seedPiano(true);close();folder='Tutti';draw()}};
