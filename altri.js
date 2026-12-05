@@ -17,6 +17,5 @@ async function seedAltri(force){if(!force&&store.get('seeded4',0))return;const h
  for(const[dir,name,speed,beats,parts,inst,part]of ALTRI){if(have.some(s=>s.builtin===name))continue;const s=await addXml(name,new Blob([toXml(parts,beats)],{type:'text/xml'}));Object.assign(s,{builtin:name,folder:dir,speed,part,only:parts[0][0]!=='Charleston',inst});await save(s)}
  store.set('seeded4',1);await refresh()}
 const seedAll=async f=>{await seed(f);await seedGroove(f);await seedMarimba(f);await seedAltri(f)};
-addEventListener('DOMContentLoaded',()=>setTimeout(()=>seedAll().catch(console.error),0));
 const findLast=$('#bFind').onclick;
 $('#bFind').onclick=()=>{findLast();const b=[...$$('#sbody button')].find(x=>x.textContent.startsWith('📚'));b.onclick=async()=>{await seedAll(true);close();folder='Tutti';draw()}};
