@@ -27,11 +27,15 @@ async function shareSheet(s){const file=new File([JSON.stringify({songs:[await p
  sheet('📤 Condividi «'+s.name+'»',el('p',{className:'hint',textContent:'Il file contiene spartito, annotazioni, salti, impostazioni e audio abbinato. Chi lo riceve usa «Importa» in Bacchette.'}),crow(...shareBtn(file),download(file)),crow(btn('🖨 Invece: PDF e stampa',()=>pdfSheet(s))))}
 const menuOld=songMenu;songMenu=s=>{menuOld(s);const l=$('#sbody .list');l.lastChild.before(btn('🖨 PDF e stampa',()=>pdfSheet(s)),btn('📤 Condividi brano',()=>shareSheet(s)))};
 $('#xOpt').addEventListener('click',()=>{if(X?.osmd){const s=X.s;$('#sbody').append(crow(btn('🖨 PDF e stampa',()=>pdfSheet(s)),btn('📤 Condividi',()=>shareSheet(s))))}});
+/* impostazioni generali; il ritardo del microfono (lat) resta proprio di ogni dispositivo */
+const SETTINGS=['colors','met','night','fit','screenOn','sens','goal'];
+function backupSettings(){return Object.fromEntries(SETTINGS.filter(k=>localStorage.getItem('bk_'+k)!==null).map(k=>[k,store.get(k,null)]))}
 /* ripristino: accetta anche da «Importa» e non duplica i brani inclusi */
 async function restore(file){const j=JSON.parse(await file.text());if(!Array.isArray(j.songs))throw Error();for(const{s,f,au}of j.songs){const blob=async u=>(await fetch(u)).blob(),blobs=await Promise.all(f.map(blob)),audioBlob=au&&await blob(au);
   if(s.builtin)for(const o of await db('songs','readonly',x=>x.getAll()))if(o.builtin===s.builtin&&o.id!==s.id){await db('songs','readwrite',x=>x.delete(o.id));await db('files','readwrite',x=>x.delete(o.id))}
   await db('files','readwrite',x=>x.put(blobs,s.id));if(audioBlob)await db('files','readwrite',x=>x.put(audioBlob,'au_'+s.id));await save(s)}
- store.set('log',{...j.log,...store.get('log',{})});drawLog();await refresh()}
-const tryRestore=async f=>{try{await restore(f);sheet('Importazione completata')}catch{sheet('File non valido')}};
+ store.set('log',{...j.log,...store.get('log',{})});drawLog();await refresh();
+ if(!j.settings)return false;for(const k of SETTINGS)if(k in j.settings)store.set(k,j.settings[k]);return true}
+const tryRestore=async f=>{try{const reload=await restore(f);sheet('Importazione completata',...(reload?[el('p',{textContent:'Colori e impostazioni ripristinati.'}),crow(btn('Applica ora',()=>location.reload(),'pri'))]:[]))}catch{sheet('File non valido')}};
 $('#imp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)tryRestore(f)};
 const importOld=$('#file').onchange;$('#file').onchange=async e=>{const f=[...e.target.files],j=f.filter(x=>/\.json$/i.test(x.name));if(!j.length)return importOld(e);e.target.value='';for(const x of j)await tryRestore(x)};
