@@ -1,8 +1,8 @@
 'use strict';
 /* brani per marimba: Bach (pubblico dominio) e studi originali */
 const prevGuess=guess;guess=n=>/marimba/i.test(n)?'mar':prevGuess(n);
-const prevPlay=play;play=(t,n,dur)=>{const mine=n.part===X.s.part,kind=mine&&X.s.timbre?X.s.timbre:guess(X.names[n.part]||'');if(kind!=='mar')return prevPlay(t,n,dur);if(!mine&&(X.s.only||X.s.mute))return;
- const f=440*2**((n.h+12-69)/12),v=mine?.8:.2;tone(t,f,Math.max(.5,Math.min(1.1,dur+.3)),v);tone(t,f*3.93,.09,v*.18);hiss(t,'bandpass',900,.025,v*.25)};
+const prevPlay=play;play=(t,n,dur)=>{const mine=n.part===X.s.part,kind=mine&&X.s.timbre?X.s.timbre:guess(X.names[n.part]||'');if(kind!=='mar')return prevPlay(t,n,dur);if(!mine&&(X.s.only||X.s.mute&&!X.s.bal))return;
+ const f=440*2**((n.h+12-69)/12),v=X.s.bal?.5:mine?.8:.2;tone(t,f,Math.max(.5,Math.min(1.1,dur+.3)),v);tone(t,f*3.93,.09,v*.18);hiss(t,'bandpass',900,.025,v*.25)};
 const run=(s,d)=>s.split('|').map(b=>b.trim().split(/\s+/).map(n=>(n==='r'?'r':n)+':'+d).join(' '));
 const twice=b=>b+' '+b;
 const MARIMBA=[

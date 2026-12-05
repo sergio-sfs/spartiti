@@ -1,8 +1,8 @@
 'use strict';
 /* 50 brani per altri strumenti a percussione */
 const guessOld=guess;guess=n=>/vibraf/i.test(n)?'vib':/glocken/i.test(n)?'glk':guessOld(n);
-const playOld=play;play=(t,n,dur)=>{const mine=n.part===X.s.part,k=guess(X.names[n.part]||'');if(!['vib','glk'].includes(k)||(mine&&X.s.timbre))return playOld(t,n,dur);if(!mine&&(X.s.only||X.s.mute))return;
- const f=440*2**((n.h+12-69)/12),v=mine?.6:.2;if(k==='vib'){tone(t,f,Math.max(1.2,dur+.8),v);tone(t,f*4,.3,v*.12)}else{tone(t,f*2,1,v*.7);tone(t,f*5.4,.25,v*.15)}};
+const playOld=play;play=(t,n,dur)=>{const mine=n.part===X.s.part,k=guess(X.names[n.part]||'');if(!['vib','glk'].includes(k)||(mine&&X.s.timbre))return playOld(t,n,dur);if(!mine&&(X.s.only||X.s.mute&&!X.s.bal))return;
+ const f=440*2**((n.h+12-69)/12),v=X.s.bal?.4:mine?.6:.2;if(k==='vib'){tone(t,f,Math.max(1.2,dur+.8),v);tone(t,f*4,.3,v*.12)}else{tone(t,f*2,1,v*.7);tone(t,f*5.4,.25,v*.15)}};
 /* ritmi: x colpo, X accento, . pausa, a sedicesimi */
 const RITMI={
 Congas:['conga',96,[['Marcha di base','x.x.x.Xxx.x.x.XX'],['Tumbao semplificato','..x...XX..x...XX','..x..xXX.x..x.XX'],['Cha cha','x.x.x.x.x.x.x.XX'],['Bolero latino','x..xx.x.x..xX.x.'],['Calypso','x..X..x.x..X..x.'],['Funk alle congas','x.xx..X.xx.x..X.'],['Studio di accenti','XxxxxxXxxxXxxxxx','xxXxxxxxXxxxXxXx'],['Bongo: studio','X.xxx.x.X.xxx.xx']]],

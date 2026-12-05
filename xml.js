@@ -17,12 +17,12 @@ async function openXml(s){stop();const view=$('#xml');view.classList.add('on');$
   $('#xPart').replaceChildren(...me.names.map((n,k)=>el('option',{value:k,textContent:n})));$('#xPart').value=s.part;xDraw()}
  catch(e){console.error(e);$('#xBox').replaceChildren(el('p',{textContent:'Spartito non leggibile. Serve un file MusicXML (.musicxml, .mxl).',style:'color:#000;padding:20px'}))}}
 function xDraw(){const{osmd,s}=X;xStop();osmd.Sheet.Instruments.forEach((i,k)=>i.Visible=!s.only||k===s.part);osmd.zoom=s.zoom;osmd.render();osmd.cursor.show();X.steps=timeline();osmd.cursor.reset();X.at=0;
- $('#xOnly').textContent=s.only?'👤 Solo parte':'👥 Tutti';$('#xBpm').textContent=s.speed;$('#xSpeed').value=s.speed;save(s)}
+ $('#xOnly').textContent=s.only?'👤 Solo parte':s.bal?'⚖️ Pari':'👥 In risalto';$('#xBpm').textContent=s.speed;$('#xSpeed').value=s.speed;save(s)}
 function timeline(){const c=X.osmd.cursor,steps=[],ins=X.osmd.Sheet.Instruments;c.reset();let guard=0;
  while(!c.iterator.EndReached&&guard++<20000){const it=c.iterator,notes=[];for(const v of it.CurrentVoiceEntries||[])for(const n of v.Notes){if(n.isRest()||(n.NoteTie&&n.NoteTie.StartNote!==n))continue;const part=ins.indexOf(n.ParentStaffEntry.ParentStaff.ParentInstrument);let len=n.Length.RealValue;if(n.NoteTie)len=n.NoteTie.Notes.reduce((a,x)=>a+x.Length.RealValue,0);notes.push({part,len,h:n.halfTone})}
   steps.push({t:(it.currentEnrolledTimestamp||it.CurrentEnrolledTimestamp||it.currentTimeStamp).RealValue,bar:it.CurrentMeasureIndex,notes,len:Math.max(0,...(it.CurrentVoiceEntries||[]).flatMap(v=>v.Notes.map(n=>n.Length.RealValue)))});c.next()}
  steps.forEach((p,i)=>p.d=i+1<steps.length?Math.max(0,steps[i+1].t-p.t):p.len);return steps}
-function playBase(t,n,dur){const mine=n.part===X.s.part,v=mine?.8:.18;if(!mine&&(X.s.only||X.s.mute))return;const kind=mine&&X.s.timbre?X.s.timbre:guess(X.names[n.part]||''),f=440*2**((n.h+12-69)/12);
+function playBase(t,n,dur){const mine=n.part===X.s.part,v=X.s.bal?.5:mine?.8:.18;if(!mine&&(X.s.only||X.s.mute&&!X.s.bal))return;const kind=mine&&X.s.timbre?X.s.timbre:guess(X.names[n.part]||''),f=440*2**((n.h+12-69)/12);
  if(kind==='tone'){tone(t,f,Math.min(1.5,dur+.1),v*.6,'triangle')}else if(kind==='timp'){tone(t,f,Math.max(.5,Math.min(1.6,dur)),v);tone(t,f*1.5,.4,v*.25)}else if(kind==='mal'){tone(t,f,.6,v);tone(t,f*4,.1,v*.2)}
  else{const g=SOUNDS[kind];g?g(t,v):hiss(t,'highpass',1500,.12,v)}}
 let play=playBase;
@@ -40,7 +40,7 @@ const xs=()=>X?.osmd;
 $('#xPlay').onclick=()=>xs()&&(X.playing?xStop():xStart());
 $('#xBack').onclick=()=>{xStop();X=null;$('#xml').classList.remove('on');$('#xBox').replaceChildren();draw()};
 $('#xPart').onchange=e=>{if(!xs())return;X.s.part=+e.target.value;delete X.s.timbre;xDraw()};
-$('#xOnly').onclick=()=>{if(!xs())return;X.s.only=!X.s.only;xDraw()};
+$('#xOnly').onclick=()=>{if(!xs())return;const s=X.s;if(s.only){s.only=false;s.bal=true}else if(s.bal)s.bal=false;else s.only=true;xDraw();toast(s.only?'Senti solo la parte scelta':s.bal?'Tutte le parti allo stesso volume':'Tutte le parti, quella scelta più forte')};
 $('#xSpeed').oninput=e=>{if(!xs())return;const was=X.playing;xStop();X.s.speed=+e.target.value;$('#xBpm').textContent=X.s.speed;save(X.s);if(was)xStart()};
 const zoom=d=>{if(!xs())return;X.s.zoom=Math.max(.4,Math.min(1.8,X.s.zoom+d));xDraw()};$('#xIn').onclick=()=>zoom(.15);$('#xOut').onclick=()=>zoom(-.15);
 $('#xOpt').onclick=()=>{if(!xs())return;xStop();const s=X.s,bars=X.steps.at(-1)?.bar+1||1,t=(label,k)=>btn(label,function(){s[k]=!s[k];this.classList.toggle('on',s[k]);save(s)},'opt'+(s[k]?' on':''));

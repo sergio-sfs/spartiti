@@ -2,8 +2,8 @@
 /* 50 brani per pianoforte: melodie di pubblico dominio, scale, arpeggi, studi */
 INST.push(['pf','Pianoforte','🎼']);DUR['h.']=[36,'half'];
 const guessNoPf=guess;guess=n=>/piano/i.test(n)?'pf':guessNoPf(n);
-const playNoPf=play;play=(t,n,dur)=>{const mine=n.part===X.s.part;if(guess(X.names[n.part]||'')!=='pf'||(mine&&X.s.timbre))return playNoPf(t,n,dur);if(!mine&&(X.s.only||X.s.mute))return;
- const f=440*2**((n.h+12-69)/12),v=mine?.45:.3,d=Math.max(.5,Math.min(2,dur+.4));tone(t,f,d,v,'triangle');tone(t,f*2.001,d*.5,v*.3);tone(t,f*3.003,d*.25,v*.12)};
+const playNoPf=play;play=(t,n,dur)=>{const mine=n.part===X.s.part;if(guess(X.names[n.part]||'')!=='pf'||(mine&&X.s.timbre))return playNoPf(t,n,dur);if(!mine&&(X.s.only||X.s.mute&&!X.s.bal))return;
+ const f=440*2**((n.h+12-69)/12),v=X.s.bal?.38:mine?.45:.3,d=Math.max(.5,Math.min(2,dur+.4));tone(t,f,d,v,'triangle');tone(t,f*2.001,d*.5,v*.3);tone(t,f*3.003,d*.25,v*.12)};
 const L='CDEFGAB',SEMI=[0,2,4,5,7,9,11],ACC={'-2':'bb','-1':'b',0:'',1:'#',2:'##'};
 /* nota al grado k della scala, con la grafia corretta */
 function degree(root,steps,k,oct){const li=L.indexOf(root[0]),base=SEMI[li]+(root[1]==='#'?1:root[1]==='b'?-1:0),o=Math.floor(k/7),i=((k%7)+7)%7,l=li+i,natural=SEMI[l%7]+(l>6?12:0);return L[l%7]+ACC[base+steps[i]-natural]+(oct+o+(l>6?1:0))}
