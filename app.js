@@ -1,5 +1,5 @@
 'use strict';
-const APP_V='1.2';
+const APP_V='1.3';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
@@ -52,11 +52,12 @@ $('#stage').addEventListener('pointerup',e=>{if(!down||$('#reader').classList.co
  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))return turn(dx<0?1:-1);if(Math.hypot(dx,dy)>10)return;const x=e.clientX/innerWidth;if(x<.3)turn(-1);else if(x>.7)turn(1);else $('#reader').classList.toggle('clean')});
 addEventListener('keydown',e=>{if(!cur||e.target.tagName==='INPUT')return;if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();turn(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();turn(-1)}});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,200)});
-$('#back').onclick=()=>{stop();token++;doc?.end();cur=null;doc=null;$('#reader').classList.remove('on','drawing');$('#pages').replaceChildren();wake?.release().catch(()=>{});draw()};
+$('#back').onclick=()=>{stop();token++;doc?.end();cur=null;doc=null;$('#reader').classList.remove('on','drawing');$('#pages').replaceChildren();draw()};
 const night=v=>{document.body.classList.toggle('night',v);store.set('night',v)};night(store.get('night',false));$('#bNight').onclick=()=>night(!document.body.classList.contains('night'));
 $('#bFit').onclick=()=>{fit=fit==='page'?'width':'page';store.set('fit',fit);render()};
-async function keepAwake(){try{wake=await navigator.wakeLock?.request('screen')}catch{}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(cur)keepAwake()});
+async function keepAwake(){if(document.hidden||(wake&&!wake.released))return;try{wake=await navigator.wakeLock?.request('screen')}catch{}}
+addEventListener('pointerup',keepAwake,true);keepAwake();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else keepAwake()});
 /* annotations */
 const TOOLS=[['⚫','pen','#111'],['🔴','pen','#e5232b'],['🔵','pen','#1565ff'],['🖍','hl','#ffe600'],['R','st','#e5232b'],['L','st','#1565ff'],['>','st','#111'],['f','st','#111'],['p','st','#111'],['👓','st'],['⚠️','st'],['🧽','er'],['↶','undo'],['✓','end']];
 let tool=TOOLS[1];
@@ -152,6 +153,20 @@ $$('nav button[data-t]').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x
 syncBpm();drawLog();refresh();
 $$('.ver').forEach(e=>e.textContent='v'+APP_V);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+/* colori */
+const BASE={bg:'#0e0f13',tx:'#f3f1ea',ac:'#ffb020',paper:'#ffffff'};
+const TEMI=[['Scuro',BASE],['Nero',{bg:'#000000',tx:'#ffffff',ac:'#ffd400',paper:'#ffffff'}],['Chiaro',{bg:'#f6f5f1',tx:'#17181c',ac:'#b45309',paper:'#ffffff'}],['Blu',{bg:'#0b1b33',tx:'#eaf2ff',ac:'#4cc9f0',paper:'#ffffff'}],['Verde',{bg:'#0d2018',tx:'#e9f7ee',ac:'#3ddc84',paper:'#ffffff'}],['Seppia',{bg:'#2a2118',tx:'#f4e7d0',ac:'#e9a23b',paper:'#f6ead2'}]];
+let colors={...BASE,...store.get('colors',{})};
+function paintTheme(){const s=document.documentElement.style,mix=p=>`color-mix(in srgb,${colors.tx} ${p}%,${colors.bg})`;for(const k in BASE)s.setProperty('--'+k,colors[k]);
+ s.setProperty('--card',mix(7));s.setProperty('--line',mix(18));s.setProperty('--mu',mix(65));
+ const n=parseInt(colors.ac.slice(1),16),lum=.299*(n>>16)+.587*(n>>8&255)+.114*(n&255);s.setProperty('--on',lum>140?'#111111':'#ffffff');
+ s.colorScheme='normal';$('meta[name=theme-color]').content=colors.bg}
+function setColors(c){colors={...colors,...c};store.set('colors',colors);paintTheme()}
+function themes(){const col=(label,k)=>row(el('label',{className:'row between',style:'flex:1'},label,el('input',{type:'color',value:colors[k],oninput:e=>setColors({[k]:e.target.value})})));
+ sheet('🎨 Colori',crow(...TEMI.map(([n,c])=>{const b=btn(n,()=>{setColors(c);themes()});b.style.cssText=`background:${c.bg};color:${c.tx};border:2px solid ${c.ac}`;return b})),
+ col('Sfondo','bg'),col('Testo','tx'),col('Pulsanti ed evidenze','ac'),col('Carta dello spartito','paper'),crow(btn('↺ Colori originali',()=>{setColors(BASE);themes()})),
+ el('p',{className:'hint',textContent:'wakeLock'in navigator?'☀️ Schermo sempre acceso mentre l’app è in primo piano.':'⚠️ Questo browser non permette di tenere acceso lo schermo: imposta il blocco automatico su «Mai».'}))}
+paintTheme();$('#theme').onclick=themes;
 /* guida */
 const GUIDA=[
 ['🚀 Primi passi',['Premi «＋ Importa» e scegli uno o più PDF, oppure foto dello spartito.','Più foto scelte insieme diventano un unico brano, in ordine di nome.','Tocca la copertina per aprirlo. Con ⋯ rinomini, metti in una cartella, segni come preferito o elimini.','Per installarla: iPhone/iPad Safari → Condividi → «Aggiungi alla schermata Home»; Android Chrome → ⋮ → «Installa app».']],
@@ -161,6 +176,7 @@ const GUIDA=[
 ['📄 Voltapagina automatico',['Premi 📄 Auto, attivalo e indica quante battute ha ogni pagina (di partenza 16).','Funziona con il metronomo avviato; il conteggio iniziale non viene contato.']],
 ['🎯 Precisione',['Usa le cuffie, meglio con filo, così il microfono non sente il click.','Premi «Avvia», consenti il microfono e suona un colpo per ogni click.','La prima volta suona almeno 8 colpi a tempo e premi «Calibra ritardo».','Se non rileva i colpi abbassa la Soglia; se rileva rumori alzala.','Verde: ottimo (meno di 20 ms). Giallo: discreto. Rosso: da migliorare.']],
 ['✋ Rudimenti e 📈 Diario',['Tocca un rudimento e premi «Avvia»: R = destra, L = sinistra, > = accento.','Il Diario conta il tempo con il metronomo acceso: oggi, ultimi 7 giorni, giorni di fila.','Imposta l’obiettivo giornaliero: la barra diventa verde quando lo raggiungi.']],
+['🎨 Colori e schermo',['Il pulsante 🎨 cambia sfondo, testo, evidenze e colore della carta, anche con temi pronti.','Lo schermo resta acceso mentre l’app è in primo piano. Se si spegne, aggiorna il dispositivo o imposta il blocco automatico su «Mai».','Il risparmio energetico può impedire di tenerlo acceso.']],
 ['💾 Backup e aggiornamenti',['Spartiti e note restano solo sul dispositivo. In Diario usa «Esporta tutto» per salvarli.','«Ripristina» ricarica un backup, anche su un altro dispositivo.','L’app si aggiorna da sola quando c’è internet; la versione è in alto.']],
 ['🛠 Problemi',['Nessun suono: alza il volume e controlla il silenzioso.','Microfono assente: consentilo nelle impostazioni del browser o del dispositivo.','Versione vecchia: chiudi del tutto l’app e riaprila con internet attivo.']]];
 $('#help').onclick=()=>sheet('❓ Guida · v'+APP_V,...GUIDA.map(([t,l],i)=>el('details',{open:i===0},el('summary',{textContent:t}),el('ul',{},...l.map(x=>el('li',{textContent:x}))))));
