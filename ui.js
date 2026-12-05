@@ -32,7 +32,7 @@ const SCHERMI={'t-lib':['Tocca un brano per aprirlo; ⋯ apre il suo menu.','Sco
  xml:['▶ ascolta, 🔁 ripete, il cursore cambia la velocità, ⚙️ altre opzioni.','In alto scegli lo strumento e la vista: Solo parte, Pari, Risalto.','Zoom: allarga o stringi con due dita (o A− A+): lo spartito si reimpagina.','Swipe laterale: parte o brano precedente e successivo.','Brani lunghi: «⬇ Tutto» carica in memoria il brano intero, per eseguirlo senza attese. «⏮ ⏭» e il menu servono per provare a pezzi.','Tocca una battuta per annotarla.'],
  reader:['Tocca a destra o sinistra, oppure scorri di lato, per voltare pagina.','Zoom con due dita; ⤢ torna agli adattamenti.','Tocca al centro per nascondere o mostrare i comandi.','✏️ note, 🔖 salti, 📍 segnalino, ⏱ metronomo.']};
 const aiutoSchermo=(titolo,k)=>{foglio('❓ '+titolo,...SCHERMI[k].map(x=>el('p',{textContent:'• '+x})),crow(btn('📖 Guida completa',()=>$('#help').click())))};
-for(const[k,n]of[['t-lib','Spartiti'],['t-sch','Scuola'],['t-rud','Rudimenti'],['t-log','Diario']]){const b=btn('❓ Aiuto',()=>aiutoSchermo(n,k));b.className='qt';$('#'+k).prepend(b)}
+for(const[k,n]of[['t-lib','Spartiti'],['t-sch','Scuola'],['t-rud','Rudimenti'],['t-log','Diario']]){const b=btn('❓',()=>aiutoSchermo(n,k));b.className='qt';b.setAttribute('aria-label','Aiuto su questa schermata');$('#'+k).append(b)}
 {const b=btn('❓',()=>aiutoSchermo('Spartito interattivo','xml'));b.setAttribute('aria-label','Aiuto');$('#xPart').parentElement.append(b);const r=btn('❓',()=>aiutoSchermo('Lettore','reader'));r.setAttribute('aria-label','Aiuto');$('#bNight').before(r)}
 /* gesti: due dita = zoom, un dito di lato = avanti o indietro */
 function gesti(zona,contenuto,{zoom,scorri}){let p=null,s=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),annulla=()=>{down=null;xDown=null};
@@ -65,3 +65,13 @@ const parteSingola=vaiParte;vaiParte=async(k,suona)=>{if(!pronto()||k<0||k>=quan
 const avvio=xStart;xStart=()=>{if(X?.caricando)return toast('Un attimo: sto caricando il brano');avvio()};
 const ridisegna=xDraw;xDraw=()=>{const prima=X.cache;ridisegna();if(prima&&!X.caricando){X.cache=null;etichettaTutto();if(store.get('intero',false))toast('Vista cambiata: tocca «⬇ Tutto» due volte per ricaricare')}};
 SETTINGS.push('intero');
+/* avvio affidabile: stop davvero silenzioso, conteggio visibile, audio ripristinato se il sistema lo ha sospeso */
+let bus=null;
+const mostraConto=t=>{$('#conto')?.remove();if(t)$('#xml').append(el('div',{id:'conto',textContent:t}))};
+const fermaTutto=xStop;xStop=()=>{fermaTutto();mostraConto();if(!bus)return;const b=bus;bus=null;Object.defineProperty(ac,'destination',{value:outGain,configurable:true});b.gain.setTargetAtTime(0,ac.currentTime,.07);setTimeout(()=>b.disconnect(),700)};
+const avviaBase=xStart;xStart=()=>{const me=X;if(!me?.steps?.length||me.caricando)return avviaBase();if(bus)xStop();audio();bus=ac.createGain();bus.connect(outGain);Object.defineProperty(ac,'destination',{value:bus,configurable:true});avviaBase();if(!me.playing)return;
+ const s=me.s,quarto=60/s.speed*1000;for(let k=0;k<4;k++)me.timers.push(setTimeout(()=>mostraConto('⏱ '+(k+1)),200+k*quarto));me.timers.push(setTimeout(()=>mostraConto(),200+4*quarto));
+ if(!me.prova&&(s.only||s.mute&&!s.bal)){const i=me.steps.findIndex((p,j)=>j>=me.at&&p.notes.some(n=>n.part===s.part));if(i<0)toast('Qui lo strumento scelto non suona: cambia vista in «Pari» per sentire gli altri');else if(me.steps[i].bar-me.steps[me.at].bar>1)toast('Pausa: lo strumento scelto entra alla battuta '+(me.steps[i].bar+1+(s.base||0)))}
+ const t0=ac.currentTime,c=ac;setTimeout(()=>{if(X!==me||!me.playing||me.prova||ac!==c||c.currentTime-t0>.1||document.hidden)return;const at=me.at;xStop();try{c.close()}catch{}ac=null;audio();seek(at);xStart()},900)};
+/* velocità: si riparte quando si lascia il cursore */
+{const v=$('#xSpeed');let riprendi=false;v.oninput=()=>{if(!X?.osmd)return;if(X.playing){riprendi=true;xStop()}X.s.speed=+v.value;$('#xBpm').textContent=v.value};v.onchange=()=>{if(!X?.osmd)return;save(X.s);if(riprendi){riprendi=false;xStart()}}}
