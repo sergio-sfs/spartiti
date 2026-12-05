@@ -19,6 +19,5 @@ const GROOVES=[
 async function seedGroove(force){if(!force&&store.get('seeded2',0))return;const have=await db('songs','readonly',o=>o.getAll());
  for(const[name,speed,...lines]of GROOVES){if(have.some(s=>s.builtin===name))continue;const parts=['Charleston','Rullante','Grancassa'].map((n,k)=>[n,'perc',rep(lines[k].map(grid),8)]),s=await addXml(name,new Blob([toXml(parts,4)],{type:'text/xml'}));Object.assign(s,{builtin:name,folder:'Groove moderni',speed,part:1,only:false,inst:['kit']});await save(s)}
  store.set('seeded2',1);await refresh()}
-addEventListener('DOMContentLoaded',()=>setTimeout(()=>seed().then(()=>seedGroove()).catch(console.error),0));
 const findPrev=$('#bFind').onclick;
 $('#bFind').onclick=()=>{findPrev();const b=[...$$('#sbody button')].find(x=>x.textContent.startsWith('📚'));b.textContent='📚 Ripristina i brani inclusi';b.onclick=async()=>{await seed(true);await seedGroove(true);close();folder='Tutti';draw()}};

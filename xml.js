@@ -22,9 +22,10 @@ function timeline(){const c=X.osmd.cursor,steps=[],ins=X.osmd.Sheet.Instruments;
  while(!c.iterator.EndReached&&guard++<20000){const it=c.iterator,notes=[];for(const v of it.CurrentVoiceEntries||[])for(const n of v.Notes){if(n.isRest()||(n.NoteTie&&n.NoteTie.StartNote!==n))continue;const part=ins.indexOf(n.ParentStaffEntry.ParentStaff.ParentInstrument);let len=n.Length.RealValue;if(n.NoteTie)len=n.NoteTie.Notes.reduce((a,x)=>a+x.Length.RealValue,0);notes.push({part,len,h:n.halfTone})}
   steps.push({t:(it.currentEnrolledTimestamp||it.CurrentEnrolledTimestamp||it.currentTimeStamp).RealValue,bar:it.CurrentMeasureIndex,notes,len:Math.max(0,...(it.CurrentVoiceEntries||[]).flatMap(v=>v.Notes.map(n=>n.Length.RealValue)))});c.next()}
  steps.forEach((p,i)=>p.d=i+1<steps.length?Math.max(0,steps[i+1].t-p.t):p.len);return steps}
-function play(t,n,dur){const mine=n.part===X.s.part,v=mine?.8:.18;if(!mine&&(X.s.only||X.s.mute))return;const kind=mine&&X.s.timbre?X.s.timbre:guess(X.names[n.part]||''),f=440*2**((n.h+12-69)/12);
+function playBase(t,n,dur){const mine=n.part===X.s.part,v=mine?.8:.18;if(!mine&&(X.s.only||X.s.mute))return;const kind=mine&&X.s.timbre?X.s.timbre:guess(X.names[n.part]||''),f=440*2**((n.h+12-69)/12);
  if(kind==='tone'){tone(t,f,Math.min(1.5,dur+.1),v*.6,'triangle')}else if(kind==='timp'){tone(t,f,Math.max(.5,Math.min(1.6,dur)),v);tone(t,f*1.5,.4,v*.25)}else if(kind==='mal'){tone(t,f,.6,v);tone(t,f*4,.1,v*.2)}
  else{const g=SOUNDS[kind];g?g(t,v):hiss(t,'highpass',1500,.12,v)}}
+let play=playBase;
 function xStop(){if(!X)return;X.playing=false;clearInterval(X.iv);X.timers.forEach(clearTimeout);X.timers=[];$('#xPlay').textContent='▶'}
 function seek(i){const c=X.osmd.cursor;c.reset();for(let k=0;k<i;k++)c.next();X.at=i;follow()}
 function follow(){const e=X.osmd.cursor.cursorElement,box=$('#xBox');if(!e)return;const r=e.getBoundingClientRect(),b=box.getBoundingClientRect();if(r.top<b.top+10||r.bottom>b.bottom-40||r.left<b.left||r.right>b.right-20)box.scrollBy({top:r.top-b.top-b.height*.25,left:r.left-b.left-b.width*.2,behavior:'smooth'})}
