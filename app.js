@@ -1,5 +1,5 @@
 'use strict';
-const APP_V='1.9';
+const APP_V='1.10';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
@@ -43,10 +43,13 @@ let cur=null,doc=null,page=0,fit=store.get('fit','page'),token=0,shown=1,wake=nu
 async function openSong(s){try{const b=await db('files','readonly',o=>o.get(s.id));doc=await openDoc(b)}catch(e){return sheet('Impossibile aprire',el('p',{textContent:e.message}))}
  cur=s;page=Math.min(s.last||0,doc.n-1);if(s.met)Object.assign(M,s.met);M.rud=null;$('#title').textContent=s.name;$('#reader').classList.add('on');$('#reader').classList.remove('clean','drawing');syncBpm();keepAwake();render()}
 async function render(){if(!cur)return;const t=++token,two=innerWidth>innerHeight&&innerWidth>700&&doc.n>1&&fit==='page';shown=two?2:1;const list=[page];if(two&&page+1<doc.n)list.push(page+1);
- const nodes=[];for(const i of list){const[w,h]=await doc.size(i);const k=fit==='width'?innerWidth/w:Math.min((innerWidth-(list.length-1)*4)/list.length/w,innerHeight/h);
-  const box=el('div',{className:'pg'});box.dataset.i=i;box.style.width=w*k+'px';box.style.height=h*k+'px';const c=el('canvas'),a=el('canvas');const px=Math.min(w*k*(devicePixelRatio||1),2200);await doc.paint(i,c,px);if(t!==token)return;a.width=c.width;a.height=c.height;box.append(c,a);paintAnn(a,i);bindDraw(a,i);nodes.push(box)}
- $('#pages').replaceChildren(...nodes);$('#stage').scrollTop=0;$('#pn').textContent=list.map(i=>i+1).join('-')+'/'+doc.n;cur.last=page;save(cur)}
-function turn(d){if(!cur)return;const s=$('#stage');if(fit==='width'){const max=s.scrollHeight-s.clientHeight;if(d>0&&s.scrollTop<max-5)return s.scrollBy({top:s.clientHeight*.55,behavior:'smooth'});if(d<0&&s.scrollTop>5)return s.scrollBy({top:-s.clientHeight*.55,behavior:'smooth'})}
+ const nodes=[];for(const i of list){const[w,h]=await doc.size(i);const k=fit!=='page'?innerWidth/w*(ZOOM[fit]||1):Math.min((innerWidth-(list.length-1)*4)/list.length/w,innerHeight/h);
+  const box=el('div',{className:'pg'});box.dataset.i=i;box.style.width=w*k+'px';box.style.height=h*k+'px';const c=el('canvas'),a=el('canvas');const px=Math.min(w*k*(devicePixelRatio||1),2800);await doc.paint(i,c,px);if(t!==token)return;a.width=c.width;a.height=c.height;box.append(c,a);paintAnn(a,i);bindDraw(a,i);nodes.push(box)}
+ $('#pages').replaceChildren(...nodes);$('#stage').scrollTo(0,0);$('#pn').textContent=list.map(i=>i+1).join('-')+'/'+doc.n;cur.last=page;save(cur)}
+const ZOOM={width:1,z150:1.5,z220:2.2},FITNAME={page:'Pagina intera',width:'Tutta larghezza',z150:'Ingrandito 150%',z220:'Ingrandito 220%'};
+function turn(d){if(!cur)return;const s=$('#stage');if(fit!=='page'){const max=s.scrollHeight-s.clientHeight,mx=s.scrollWidth-s.clientWidth;
+ if(d>0&&s.scrollLeft<mx-5)return s.scrollBy({left:s.clientWidth*.75,behavior:'smooth'});if(d<0&&s.scrollLeft>5)return s.scrollBy({left:-s.clientWidth*.75,behavior:'smooth'});
+ if(d>0&&s.scrollTop<max-5)return s.scrollTo({left:0,top:s.scrollTop+s.clientHeight*.55,behavior:'smooth'});if(d>0&&s.scrollTop<max-5)return s.scrollBy({top:s.clientHeight*.55,behavior:'smooth'});if(d<0&&s.scrollTop>5)return s.scrollBy({top:-s.clientHeight*.55,behavior:'smooth'})}
  const n=page+d*shown;if(n<0||n>=doc.n)return;page=n;bars=0;render()}
 let down=null;$('#stage').addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
 $('#stage').addEventListener('pointerup',e=>{if(!down||$('#reader').classList.contains('drawing'))return;const dx=e.clientX-down[0],dy=e.clientY-down[1];down=null;
@@ -55,7 +58,7 @@ addEventListener('keydown',e=>{if(!cur||e.target.tagName==='INPUT')return;if(['A
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,200)});
 $('#back').onclick=()=>{stop();token++;doc?.end();cur=null;doc=null;$('#reader').classList.remove('on','drawing');$('#pages').replaceChildren();draw()};
 const night=v=>{document.body.classList.toggle('night',v);store.set('night',v)};night(store.get('night',false));$('#bNight').onclick=()=>night(!document.body.classList.contains('night'));
-$('#bFit').onclick=()=>{fit=fit==='page'?'width':'page';store.set('fit',fit);render()};
+$('#bFit').onclick=()=>{const l=innerWidth>innerHeight?['page','width','z150','z220']:['page','z150','z220'];fit=l[(l.indexOf(fit)+1)%l.length];store.set('fit',fit);toast('⤢ '+FITNAME[fit]);render()};
 let screenOn=store.get('screenOn',true);
 function scrIcons(){$$('.scr').forEach(b=>{b.textContent=screenOn?'☀️':'💤';b.title=screenOn?'Schermo sempre acceso':'Spegnimento automatico consentito'})}
 function setScreen(v){screenOn=v;store.set('screenOn',v);scrIcons();if(v)keepAwake();else{wake?.release().catch(()=>{});wake=null}}
@@ -181,7 +184,7 @@ paintTheme();$('#theme').onclick=themes;
 /* guida */
 const GUIDA=[
 ['🚀 Primi passi',['Premi «＋ Importa» e scegli uno o più PDF, oppure foto dello spartito.','Più foto scelte insieme diventano un unico brano, in ordine di nome.','Tocca la copertina per aprirlo. Con ⋯ rinomini, metti in una cartella, segni come preferito o elimini.','Per installarla: iPhone/iPad Safari → Condividi → «Aggiungi alla schermata Home»; Android Chrome → ⋮ → «Installa app».']],
-['📖 Lettura',['Tocca a destra o scorri verso sinistra: pagina avanti. Tocca a sinistra: indietro.','Tocca al centro per nascondere o mostrare i comandi.','🌙 modalità notte. ⤢ passa da pagina intera a tutta larghezza.','In orizzontale su tablet, con pagina intera, vedi due pagine.','Pedali Bluetooth che inviano frecce o Pagina su/giù: voltano pagina.']],
+['📖 Lettura',['Tocca a destra o scorri verso sinistra: pagina avanti. Tocca a sinistra: indietro.','Tocca al centro per nascondere o mostrare i comandi.','🌙 modalità notte. ⤢ passa da pagina intera a ingrandito 150% e 220% (in orizzontale anche tutta larghezza).','Da ingrandito trascina col dito; toccando a destra avanzi lungo la riga, poi in basso, poi di pagina.','In orizzontale su tablet, con pagina intera, vedi due pagine.','Pedali Bluetooth che inviano frecce o Pagina su/giù: voltano pagina.']],
 ['✏️ Note e 🔖 Salti',['✏️ Note: penna, evidenziatore, timbri R, L, accento, f, p, occhiali, attenzione.','🧽 cancella, ↶ annulla l’ultima nota, ✓ chiude.','🔖 Salti: salva la pagina come Segno, Coda o Ritornello e ci torni con un tocco.']],
 ['⏱ Metronomo',['▶ avvia e ferma. Il pulsante con i bpm apre le impostazioni.','TAP: batti più volte per impostare la velocità.','Tocca i numeri dei battiti per scegliere: accento, normale, muto.','Scalata di velocità: aumenta i bpm ogni tot battute fino al massimo.','Battute fantasma: il click tace per alcune battute e devi tenere il tempo.','Ogni brano ricorda il suo metronomo.']],
 ['📍 Segnalino e voltapagina',['Con il metronomo avviato la linea rossa segue il punto di lettura; la battuta in corso è evidenziata.','Premi 📍 Segno: indica le battute per riga e correggi le righe diverse. «▶ da qui» riparte da una riga.','Se le righe non sono riconosciute bene, usa «Segna righe a mano»: tocca inizio e fine di ogni riga, in ordine.','Attiva «Voltapagina automatico» per girare pagina alla fine dell’ultima riga.','Le battute di una riga sono considerate di uguale larghezza. Ritornelli e salti vanno gestiti con 🔖 o «▶ da qui».']],

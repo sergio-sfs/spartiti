@@ -17,7 +17,7 @@ function frame(){requestAnimationFrame(frame);let c=$('#cur');const p=M.cursor&&
  if(!c)c=el('div',{id:'cur'},el('i'));if(c.parentNode!==box)box.append(c);
  const f=barT===null?0:Math.min(1,Math.max(0,(ac.currentTime-(ac.outputLatency||0)-barT)/barDur)),{s}=p,w=(s.x1-s.x0)/p.n;
  Object.assign(c.style,{top:(s.y-s.h/2)*100+'%',height:s.h*100+'%',left:(s.x0+p.k*w)*100+'%',width:w*100+'%'});c.firstChild.style.left=f*100+'%';
- if(fit==='width'){const st=$('#stage'),r=c.getBoundingClientRect();if((r.bottom>innerHeight-90||r.top<70)&&performance.now()-(frame.t||0)>800){frame.t=performance.now();st.scrollBy({top:r.top-innerHeight*.3,behavior:'smooth'})}}}
+ if(fit!=='page'){const st=$('#stage'),r=c.firstChild.getBoundingClientRect(),oy=r.bottom>innerHeight-90||r.top<70,ox=r.left<0||r.right>innerWidth-30;if((oy||ox)&&performance.now()-(frame.t||0)>800){frame.t=performance.now();st.scrollBy({top:oy?r.top-innerHeight*.3:0,left:ox?r.left-innerWidth*.15:0,behavior:'smooth'})}}}
 requestAnimationFrame(frame);
 /* segnatura manuale */
 function markBar(){let b=$('#mark');if(!marking){b?.remove();return}if(!b){b=el('div',{id:'mark'});$('#reader').append(b)}const n=marking.list.length;
