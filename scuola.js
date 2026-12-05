@@ -59,3 +59,7 @@ async function paperSheet(key='perc',pages=1){const title='Carta pentagrammata',
  $('#sbody').append(crow(...shareBtn(file),download(file),btn('🖨 Stampa',()=>printPages(all))),el('img',{src:c.toDataURL('image/png'),style:'width:100%;border-radius:8px;border:1px solid var(--line)'}))}
 $('#vol').onclick=volSheet;
 $('#school').append(el('div',{className:'list'},...LEZIONI.map(([t,items])=>btn(t,()=>lesson(t,items))),btn('❓ Quiz: che nota è?',()=>quiz(false)),btn('📄 Pentagramma vuoto: PDF e stampa',()=>paperSheet())));
+/* dettagli del brano: si aprono toccando il titolo */
+function details(s,extra){const r=(k,v)=>v&&el('p',{},el('b',{textContent:k+': '}),String(v));sheet('ℹ️ Dettagli',el('h3',{textContent:s.name}),r('Cartella',s.folder),r('Strumenti',(s.inst||[]).map(i=>instName(i)).filter(Boolean).join(', ')),...extra.map(([k,v])=>r(k,v)).filter(Boolean))}
+$('#xTitle').onclick=()=>{if(!X?.steps?.length)return;xStop();const sec=Math.round(X.steps.reduce((a,p)=>a+p.d,0)*240/X.s.speed);details({...X.s,inst:[]},[['Parti ('+X.names.length+')',X.names.join(', ')],['Battute',X.steps.at(-1).bar+1],['Velocità','♩ '+X.s.speed],['Durata circa',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')]])};
+$('#title').onclick=()=>cur&&details(cur,[['Pagine',cur.n]]);

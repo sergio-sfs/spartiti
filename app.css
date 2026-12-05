@@ -44,3 +44,5 @@ nav button,#bottom button{flex:1;flex-direction:column;gap:0;border:0;background
 #meter{width:100%;height:110px;background:#0a0b0e;border-radius:12px}#ms{font-size:54px;font-weight:800;text-align:center}
 header{align-items:center;gap:6px}header h1{font-size:22px;white-space:nowrap}header>span{display:flex;align-items:center;gap:4px}header button{padding:8px;min-width:40px}header .ver{font-size:11px}
 @media(max-width:400px){header{padding-left:10px;padding-right:8px}header h1{font-size:19px}header>span{gap:3px}header button{padding:7px 5px;min-width:36px}}
+.card .nm{white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding:8px 10px 40px}.card .nm small{margin-top:4px}
+#xTitle,#title{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:1.25;cursor:pointer;overflow-wrap:anywhere}
