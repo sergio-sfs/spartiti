@@ -64,7 +64,7 @@ $('#xOnly').onclick=()=>{if(!xs())return;const s=X.s;if(s.only){s.only=false;s.b
 $('#xSpeed').oninput=e=>{if(!xs())return;const was=X.playing;xStop();X.s.speed=+e.target.value;$('#xBpm').textContent=X.s.speed;save(X.s);if(was)xStart()};
 const zoom=d=>{if(!xs())return;X.s.zoom=Math.max(.4,Math.min(1.8,X.s.zoom+d));xDraw()};$('#xIn').onclick=()=>zoom(.15);$('#xOut').onclick=()=>zoom(-.15);
 $('#xOpt').onclick=()=>{if(!xs())return;xStop();const s=X.s,bars=X.steps.at(-1)?.bar+1||1,t=(label,k)=>btn(label,function(){s[k]=!s[k];this.classList.toggle('on',s[k]);save(s)},'opt'+(s[k]?' on':''));
- sheet('⚙️ Opzioni',volRow(),row(pick('Suono della mia parte',[['','Automatico'],['tone','Nota'],...INST.filter(i=>i[0]!=='kit').map(i=>[i[0],instName(i[0])])],s.timbre||'',v=>{s.timbre=v;save(s)})),row(t('⏱ Click','click'),t('🔇 Altri muti (vista Tutti)','mute')),
+ sheet('⚙️ Opzioni',volRow(),row(pick('Suono della mia parte',[['','Automatico'],['tone','Nota'],...INST.filter(i=>i[0]!=='kit').map(i=>[i[0],instName(i[0])])],s.timbre||'',v=>{s.timbre=v;save(s)})),row(t('⏱ Click','click'),t('🔇 Altri muti (vista Risalto)','mute')),
  row(field(`Parti dalla battuta (1-${bars})`,(X.steps[X.at]?.bar||0)+1,v=>{const i=X.steps.findIndex(p=>p.bar>=v-1);seek(Math.max(0,i));$('#xBar').textContent='batt. '+v})))};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)xStop()});
 async function demo(){const note=(step,oct,dur,type,x='')=>`<note>${x||`<pitch><step>${step}</step><octave>${oct}</octave></pitch>`}<duration>${dur}</duration><type>${type}</type></note>`,rest='<note><rest/><duration>2</duration><type>quarter</type></note>';

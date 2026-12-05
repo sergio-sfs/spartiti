@@ -1,5 +1,5 @@
 'use strict';
-const APP_V='1.38';
+const APP_V='1.39';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
@@ -46,11 +46,11 @@ let cur=null,doc=null,page=0,fit=store.get('fit','page'),token=0,shown=1,wake=nu
 async function openSong(s){if(s.xml)return openXml(s);try{const b=await db('files','readonly',o=>o.get(s.id));doc=await openDoc(b)}catch(e){return sheet('Impossibile aprire',el('p',{textContent:e.message}))}
  cur=s;page=Math.min(s.last||0,doc.n-1);if(s.met)Object.assign(M,s.met);M.rud=null;$('#title').textContent=s.name;$('#reader').classList.add('on');$('#reader').classList.remove('clean','drawing');syncBpm();keepAwake();render()}
 async function render(){if(!cur)return;const t=++token,two=innerWidth>innerHeight&&innerWidth>700&&doc.n>1&&fit==='page';shown=two?2:1;const list=[page];if(two&&page+1<doc.n)list.push(page+1);
- const nodes=[];for(const i of list){const[w,h]=await doc.size(i);const k=fit!=='page'?innerWidth/w*(ZOOM[fit]||1):Math.min((innerWidth-(list.length-1)*4)/list.length/w,innerHeight/h);
-  const box=el('div',{className:'pg'});box.dataset.i=i;box.style.width=w*k+'px';box.style.height=h*k+'px';const c=el('canvas'),a=el('canvas');const px=Math.min(w*k*(devicePixelRatio||1),2800);await doc.paint(i,c,px);if(t!==token)return;a.width=c.width;a.height=c.height;box.append(c,a);paintAnn(a,i);bindDraw(a,i);nodes.push(box)}
+ const nodes=[];for(const i of list){const[w,h]=await doc.size(i);const k=fit!=='page'?innerWidth/w*(ZOOM[fit]||1):Math.min((innerWidth-(list.length-1)*4)/list.length/w,innerHeight/h);const kz=k*(cur.pz||1);
+  const box=el('div',{className:'pg'});box.dataset.i=i;box.style.width=w*kz+'px';box.style.height=h*kz+'px';const c=el('canvas'),a=el('canvas');const px=Math.min(w*kz*(devicePixelRatio||1),2800);await doc.paint(i,c,px);if(t!==token)return;a.width=c.width;a.height=c.height;box.append(c,a);paintAnn(a,i);bindDraw(a,i);nodes.push(box)}
  $('#pages').replaceChildren(...nodes);$('#stage').scrollTo(0,0);$('#pn').textContent=list.map(i=>i+1).join('-')+'/'+doc.n;cur.last=page;save(cur)}
 const ZOOM={width:1,z150:1.5,z220:2.2},FITNAME={page:'Pagina intera',width:'Tutta larghezza',z150:'Ingrandito 150%',z220:'Ingrandito 220%'};
-function turn(d){if(!cur)return;const s=$('#stage');if(fit!=='page'){const max=s.scrollHeight-s.clientHeight,mx=s.scrollWidth-s.clientWidth;
+function turn(d){if(!cur)return;const s=$('#stage');if(fit!=='page'||cur.pz>1){const max=s.scrollHeight-s.clientHeight,mx=s.scrollWidth-s.clientWidth;
  if(d>0&&s.scrollLeft<mx-5)return s.scrollBy({left:s.clientWidth*.75,behavior:'smooth'});if(d<0&&s.scrollLeft>5)return s.scrollBy({left:-s.clientWidth*.75,behavior:'smooth'});
  if(d>0&&s.scrollTop<max-5)return s.scrollTo({left:0,top:s.scrollTop+s.clientHeight*.55,behavior:'smooth'});if(d>0&&s.scrollTop<max-5)return s.scrollBy({top:s.clientHeight*.55,behavior:'smooth'});if(d<0&&s.scrollTop>5)return s.scrollBy({top:-s.clientHeight*.55,behavior:'smooth'})}
  const n=page+d*shown;if(n<0||n>=doc.n)return;page=n;bars=0;render()}
@@ -201,6 +201,7 @@ const GUIDA=[
 ['🎤 Suona e confronta',['Apri uno spartito interattivo, scegli lo strumento in alto, poi ⚙️ → «Suona e confronta».','Dopo il conteggio l’app tace e segue il cursore: il microfono confronta i tuoi attacchi con le note. Non valuta l’altezza delle note.','Alla fine: voto, note prese, anticipo o ritardo, battute da ripassare colorate sullo spartito e riascolto.','Se il voto è falsato usa «Calibra ritardo» (dopo aver suonato bene a tempo) e regola la soglia. Il click va ascoltato in cuffia.']],
 ['🎭 Scaletta concerto',['«📁 Cartelle» → scegli la cartella → «Scaletta concerto»: riordina i brani con ▲▼ e premi «Inizia».','Gli spartiti interattivi suonano uno dopo l’altro, con 4 secondi di pausa e il conteggio; con PDF e foto vai avanti con ⏭. ✖ chiude il concerto.']],
 ['🎧 Suoni veri',['Libreria → «Suoni veri»: scarica tutto o un gruppo (meglio in Wi-Fi). Circa 46 MB in totale; poi funzionano senza internet.','Registrazioni reali di percussioni: strumenti a note, timpani, pelli, piatti, accessori. Archi, fiati e piano restano sintetici.','«Prova gli strumenti»: tocca note e colpi diversi di ogni strumento.','Puoi tornare ai suoni sintetici o eliminare i gruppi per liberare spazio. I campioni non sono nel backup: si riscaricano.','Fonte: VCSL di Versilian Studios, licenza CC0.']],
+['👆 Gesti e aiuto',['In ogni pannello e schermata il pulsante ❓ spiega cosa puoi fare.','Zoom con due dita: lo spartito interattivo si reimpagina.','Swipe laterale: cambia sezione nella libreria, pagina nel lettore, parte o brano nello spartito interattivo.','Brani lunghi: «⬇ Tutto» carica in memoria il brano intero (consigliato per ascoltare o eseguire). Su dispositivi poco potenti può richiedere tempo. La scelta resta salvata.']],
 ['＋ Importare',['«＋ Importa» → «Da file» (PDF, MusicXML, backup), «Foto o immagini», «Cartella intera» oppure «Qualsiasi file».','La cartella importata diventa una cartella dell’app; le foto nella stessa cartella formano un unico spartito.']],
 ['📁 Cartelle',['«📁 Cartelle» crea cartelle (es. Saggio, Banda), aggiunge o toglie brani, le rinomina o le elimina. Eliminando una cartella i brani restano.','Ogni brano sta in una sola cartella. Da ⋯ → «Sposta in cartella» sposti il singolo brano.','Se importi un file mentre è aperta una tua cartella, il brano finisce lì. Le cartelle sono incluse nel backup.']],
 ['🖨 PDF e stampa',['Da ⋯ oppure ⚙️ nello spartito: tutti gli strumenti o solo il tuo.','Nelle «Originali» puoi stampare la parte aperta o il movimento completo; per un solo strumento il PDF è molto più leggero.','Da «📁 Cartelle» crei un unico PDF di tutta la cartella (per le «Originali» solo la parte aperta di ciascuna).','Con PDF e foto il documento include le tue annotazioni.']],
@@ -223,6 +224,6 @@ $('#help').onclick=()=>sheet('❓ Guida · v'+APP_V,...GUIDA.map(([t,l],i)=>el('
 let newV=null;
 const idle=()=>!cur&&!X&&!running&&!mic.on&&!$('#sheet').classList.contains('on');
 async function applyUpdate(){if(!newV||!idle())return;try{if(sessionStorage.getItem('bk_up')===newV)return;
- await Promise.all(['./','index.html','app.css','app.js','extra.js','cursor.js','play.js','inst.js','xml.js','brani.js','note.js','groove.js','marimba.js','altri.js','piano.js','altri50.js','orchestra.js','sinfonica.js','hq.js','orig.js','export.js','scuola.js','cartelle.js','prova.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
+ await Promise.all(['./','index.html','app.css','app.js','extra.js','cursor.js','play.js','inst.js','xml.js','brani.js','note.js','groove.js','marimba.js','altri.js','piano.js','altri50.js','orchestra.js','sinfonica.js','hq.js','orig.js','export.js','scuola.js','cartelle.js','prova.js','ui.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
 async function checkUpdate(){try{const{v}=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(v!==APP_V){newV=v;applyUpdate()}}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{checkUpdate();applyUpdate()},60000);checkUpdate();
