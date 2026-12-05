@@ -29,7 +29,7 @@ function timeline(o=X.osmd){const c=o.cursor,steps=[],ins=o.Sheet.Instruments;c.
   steps.push({t:(it.currentEnrolledTimestamp||it.CurrentEnrolledTimestamp||it.currentTimeStamp).RealValue,bar:it.CurrentMeasureIndex,notes,len:Math.max(0,...(it.CurrentVoiceEntries||[]).flatMap(v=>v.Notes.map(n=>n.Length.RealValue)))});c.next()}
  steps.forEach((p,i)=>p.d=i+1<steps.length?Math.max(0,steps[i+1].t-p.t):p.len);return steps}
 function playBase(t,n,dur){const mine=n.part===X.s.part,v=X.s.bal?.5:mine?.8:.18;if(!mine&&(X.s.only||X.s.mute&&!X.s.bal))return;const kind=mine&&X.s.timbre?X.s.timbre:guess(X.names[n.part]||''),f=440*2**((n.h+12-69)/12);
- if(kind==='tone'){tone(t,f,Math.min(1.5,dur+.1),v*.6,'triangle')}else if(kind==='timp'){tone(t,f,Math.max(.5,Math.min(1.6,dur)),v);tone(t,f*1.5,.4,v*.25)}else if(kind==='mal'){tone(t,f,.6,v);tone(t,f*4,.1,v*.2)}
+ if(kind==='tone'||kind==='organo'){tone(t,f,Math.min(kind==='organo'?6:1.5,dur+.1),v*.6,'triangle')}else if(kind==='timp'){tone(t,f,Math.max(.5,Math.min(1.6,dur)),v);tone(t,f*1.5,.4,v*.25)}else if(kind==='mal'){tone(t,f,.6,v);tone(t,f*4,.1,v*.2)}
  else{const g=SOUNDS[kind];g?g(t,v):hiss(t,'highpass',1500,.12,v)}}
 let play=playBase;
 function xStop(){if(!X)return;X.playing=false;clearInterval(X.iv);X.timers.forEach(clearTimeout);X.timers=[];$('#xPlay').textContent='▶'}

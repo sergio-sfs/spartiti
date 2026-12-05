@@ -1,6 +1,8 @@
 'use strict';
 /* strumenti a percussione */
 const INST=[['sd','Rullante','🥁'],['bd','Grancassa','🛢'],['tom','Tom','🪘'],['timp','Timpani','🫕'],['cym','Piatti','📀'],['kit','Batteria','🎛'],['mal','Tastiere (xilofono, marimba, vibrafono)','🎹'],['conga','Congas e bongo','🤲'],['tri','Triangolo','🔺'],['wood','Woodblock','🪵'],['tamb','Tamburello','⭕']];
+INST.push(['organo','Organo','⛪']);
+addEventListener('DOMContentLoaded',()=>SOUNDS.organo=SOUNDS.organo||(t=>tone(t,440,.5,.4,'triangle')));
 const instName=id=>INST.find(i=>i[0]===id)?.[1].split(' (')[0];
 const instIcons=s=>(s.inst||[]).map(id=>INST.find(i=>i[0]===id)?.[2]).join('');
 function instSheet(s){sheet('Strumenti · '+s.name,el('p',{className:'hint',textContent:'Scegli uno o più strumenti per questa parte. Potrai filtrare la libreria.'}),el('div',{className:'list'},...INST.map(([id,n,i])=>btn(i+' '+n,async function(){s.inst??=[];s.inst=s.inst.includes(id)?s.inst.filter(x=>x!==id):[...s.inst,id];this.classList.toggle('on');await save(s);draw()},'opt'+(s.inst?.includes(id)?' on':'')))))}
