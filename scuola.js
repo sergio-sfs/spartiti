@@ -2,10 +2,23 @@
 /* scuola di musica: lezioni, esempi ascoltabili, quiz, carta pentagrammata */
 DUR.et=[4,'eighth'];
 async function renderXml(host,xml,opts={},zoom=.8){await loadScript('osmd.min.js');const o=new opensheetmusicdisplay.OpenSheetMusicDisplay(host,{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:false,drawMeasureNumbers:false,autoBeam:true,...opts});await o.load(xml);o.zoom=zoom;o.render();return o}
-function playBars(bars,bpm){audio();let t=ac.currentTime+.15;for(const bar of bars)for(const x of bar.trim().split(/\s+/)){let[n,d]=x.split(':');const acc=n[0]==='>';if(acc)n=n.slice(1);const dur=DUR[d][0]/48*240/bpm;
- if(n==='x')drum(t,acc);else if(n!=='r'){const p=n.slice(1,-1),alt=p?(p[0]==='#'?1:-1)*p.length:0;tone(t,440*2**((SEMI['CDEFGAB'.indexOf(n[0])]+alt+12*(+n.at(-1)+1)-69)/12),Math.max(.3,dur),.6,'triangle')}t+=dur}}
-function example({title,text,bars,clef='perc',beats=4,bpm=72}){const host=el('div',{className:'paper'}),box=el('div',{className:'ex'},el('b',{textContent:title}),el('p',{className:'hint',textContent:text||''}),host,row(btn('▶ Ascolta',()=>{cur=null;playBars(bars,bpm)},'pri'),btn('🐢 Lento',()=>playBars(bars,bpm*.6))));
- box.draw=()=>renderXml(host,toXml([['',clef,bars]],beats),{},.75).catch(()=>host.textContent='Esempio non disponibile');return box}
+/* suona le battute; restituisce la funzione che ferma. onNote(i) a ogni nota, alive() falso = esempio chiuso */
+let stopDemo=()=>{};
+function playBars(bars,bpm,onNote,onEnd,alive=()=>true){stopDemo();audio();cur=null;const list=bars.flatMap(b=>b.trim().split(/\s+/)),timers=[];let i=0,t=ac.currentTime+.15,iv;
+ const stop=()=>{clearInterval(iv);timers.forEach(clearTimeout);if(stopDemo===stop)stopDemo=()=>{};onEnd?.()};
+ const tick=()=>{if(!alive())return stop();while(i<list.length&&t<ac.currentTime+.15){let[n,d]=list[i].split(':');const acc=n[0]==='>';if(acc)n=n.slice(1);const dur=DUR[d][0]/48*240/bpm,k=i;
+   if(n==='x')drum(t,acc);else if(n!=='r'){const p=n.slice(1,-1),alt=p?(p[0]==='#'?1:-1)*p.length:0;tone(t,440*2**((SEMI['CDEFGAB'.indexOf(n[0])]+alt+12*(+n.at(-1)+1)-69)/12),Math.max(.3,dur),.6,'triangle')}
+   if(onNote)timers.push(setTimeout(()=>onNote(k),Math.max(0,(t-ac.currentTime)*1000)));t+=dur;i++}
+  if(i>=list.length&&ac.currentTime>t)stop()};
+ stopDemo=stop;iv=setInterval(tick,25);tick();return stop}
+function example({title,text,bars,clef='perc',beats=4,bpm=72}){let osmd,at=0,playing=false,speed=bpm;
+ const host=el('div',{className:'paper'}),num=el('b',{textContent:'♩'+speed}),
+ off=()=>{playing=false;go.textContent='▶ Ascolta';osmd?.cursor.hide()},
+ start=()=>{playBars(bars,speed,k=>{if(!osmd)return;const c=osmd.cursor;if(!k){c.reset();c.show();at=0}while(at<k){c.next();at++}},off,()=>host.isConnected);playing=true;go.textContent='■ Ferma'},
+ go=btn('▶ Ascolta',()=>playing?stopDemo():start(),'pri'),
+ slider=el('input',{type:'range',min:30,max:160,value:speed,ariaLabel:'Velocità',style:'flex:1;min-width:0',oninput:e=>{speed=+e.target.value;num.textContent='♩'+speed},onchange:()=>playing&&start()}),
+ box=el('div',{className:'ex'},el('b',{textContent:title}),el('p',{className:'hint',textContent:text||''}),host,row(go,slider,num));
+ box.draw=()=>renderXml(host,toXml([['',clef,bars]],beats),{},.75).then(o=>osmd=o).catch(()=>host.textContent='Esempio non disponibile');return box}
 async function lesson(title,items){const nodes=items.map(i=>typeof i==='string'?el('p',{textContent:i}):i.bars?example(i):el('div',{className:'ex'},el('b',{textContent:i.title}),el('ul',{},...i.list.map(t=>el('li',{textContent:t})))));sheet(title,...nodes);for(const n of nodes){if(!n.isConnected)return;await n.draw?.()}}
 const lyr=(bar,words)=>bar.split(' ').map((t,i)=>words[i]?t+':'+words[i]:t).join(' ');
 const count=(note,d,words)=>lyr(words.map(()=>note+':'+d).join(' '),words);
