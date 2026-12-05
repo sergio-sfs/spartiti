@@ -9,7 +9,7 @@ function toXml(parts,beats){let list='',body='';parts.forEach(([name,clef,bars],
   return`<measure number="${m+1}">${m?'':`<attributes><divisions>12</divisions><time><beats>${beats}</beats><beat-type>4</beat-type></time><clef>${clef==='bass'?'<sign>F</sign><line>4</line>':clef==='perc'?'<sign>percussion</sign>':'<sign>G</sign><line>2</line>'}</clef></attributes>`}${notes}</measure>`}).join('')+'</part>'});
  return`<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><part-list>${list}</part-list>${body}</score-partwise>`}
 /* melodia compatta: "E E F G" = quarti, ottava 4 */
-const mel=s=>s.split('|').map(b=>b.trim().split(/\s+/).map(x=>{const[n,d='q']=x.split(':');return(n.length>1?n:n+'4')+':'+d}).join(' '));
+const mel=s=>s.split('|').map(b=>b.trim().split(/\s+/).map(x=>{const[n,d='q']=x.split(':');return(n.length>1||n==='r'?n:n+'4')+':'+d}).join(' '));
 function trio(melody,chords){const m=mel(melody);return[['Xilofono','treble',m],['Timpani','bass',chords.split('').map(c=>{const n=c==='G'?'G2':'C3';return`${n}:q r:q ${n}:q r:q`})],['Rullante','perc',m.map((_,i)=>i%4===3?'x:e x:e x:e x:e >x:q r:q':'>x:q x:e x:e x:q x:q')]]}
 const solo=bars=>[['Rullante','perc',bars]];
 const sticks=(p,acc=4)=>p.split('').map((h,i)=>`${i%acc?'':'>'}x:s:${h}`).join(' ');

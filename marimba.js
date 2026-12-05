@@ -14,6 +14,5 @@ const MARIMBA=[
 async function seedMarimba(force){if(!force&&store.get('seeded3',0))return;const have=await db('songs','readonly',o=>o.getAll());
  for(const[name,speed,beats,bars]of MARIMBA){if(have.some(s=>s.builtin===name))continue;const s=await addXml(name,new Blob([toXml([['Marimba','treble',bars]],beats)],{type:'text/xml'}));Object.assign(s,{builtin:name,folder:'Marimba',speed,part:0,only:true,inst:['mal']});await save(s)}
  store.set('seeded3',1);await refresh()}
-addEventListener('DOMContentLoaded',()=>setTimeout(()=>seed().then(()=>seedGroove()).then(()=>seedMarimba()).catch(console.error),0));
 const findOld=$('#bFind').onclick;
 $('#bFind').onclick=()=>{findOld();const b=[...$$('#sbody button')].find(x=>x.textContent.startsWith('📚'));b.onclick=async()=>{await seed(true);await seedGroove(true);await seedMarimba(true);close();folder='Tutti';draw()}};
