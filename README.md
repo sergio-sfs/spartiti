@@ -9,3 +9,5 @@ La guida completa è nell'app, pulsante ❓. Spartiti, note e impostazioni resta
 Partiture della cartella «Originali»: [OpenScore Orchestra](https://github.com/MarkGotham/Hauptstimme) (spartiti CC0 1.0), divise in parti.
 
 Librerie incluse: [PDF.js](https://mozilla.github.io/pdf.js/) (Apache 2.0), [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org/) (BSD-3-Clause).
+
+- Suoni campionati: [VCSL – Versilian Community Sample Library](https://github.com/sgossner/VCSL), CC0 1.0.

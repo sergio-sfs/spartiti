@@ -1,0 +1,52 @@
+'use strict';
+/* suoni veri: campioni stereo di VCSL (Versilian Community Sample Library, CC0), scaricati a richiesta */
+const HQ={idx:null,buf:new Map(),giro:{},caricando:{}},CASSA='suoni-bk';
+const GRUPPI=[['note','🎹 Strumenti a note e timpani'],['pelli','🥁 Pelli'],['piatti','📀 Piatti e gong'],['accessori','🔺 Accessori']];
+const hqOn=()=>store.get('hq',true),scaricati=()=>store.get('suoni',[]);
+async function hqIndice(){if(HQ.idx)return HQ.idx;const c=await caches.open(CASSA),u='samples/index.json';let r;try{r=await fetch(u,{cache:'no-cache'});if(r.ok)await c.put(u,r.clone());else r=null}catch{}r??=await c.match(u);if(r)HQ.idx=await r.json();return HQ.idx}
+const NOMI=[[/campane|tubular|chimes/i,'tub'],[/glock|campanelli/i,'glk'],[/vibraf|vibraph/i,'vib'],[/marimba/i,'mar'],[/xil|xyl|silofono/i,'xyl'],[/balaf/i,'balafon'],[/timp|pauk/i,'timp'],[/parata|marching/i,'marcia'],[/rullante|snare|caisse|tamburo militare/i,'sd'],[/grancassa|gran cassa|cassa|bass ?drum/i,'bd'],[/sospes|suspended/i,'sus'],[/charl|hi-?hat/i,'hh'],[/piatt|cymbal|becken/i,'cym'],[/gong|tam-?tam/i,'gong'],[/cimbalin|finger/i,'finger'],[/triang/i,'tri'],[/tambourine|tamburello|tamburino/i,'tamb'],[/bongo/i,'bongo'],[/conga/i,'conga'],[/darbuka/i,'darbuka'],[/cornice|frame/i,'frame'],[/\btom/i,'tom'],[/wood|block/i,'wood'],[/claves|legnetti/i,'claves'],[/campanacc|cowbell/i,'cow'],[/cajon/i,'cajon'],[/shaker/i,'shaker'],[/cabasa/i,'cabasa'],[/guiro/i,'guiro'],[/sonagli|sleigh/i,'sleigh'],[/battiman|clap/i,'claps'],[/agog/i,'agogo'],[/frusta|slapstick/i,'slap'],[/raganella|ratchet/i,'ratchet'],[/incudine|anvil/i,'anvil'],[/drum|batteria|percus/i,'sd']];
+const TIPI={timp:'timp',sd:'sd',bd:'bd',tom:'tom',cym:'cym',mal:'xyl',mar:'mar',vib:'vib',glk:'glk',tri:'tri',tamb:'tamb',wood:'wood',conga:'conga',hh:'hh'};
+const idParte=p=>X.s.timbre&&p===X.s.part?TIPI[X.s.timbre]:NOMI.find(x=>x[0].test(X.names[p]||''))?.[1];
+/* decodifica in memoria solo gli strumenti che servono */
+function hqCarica(id){if(HQ.buf.has(id))return Promise.resolve(true);return HQ.caricando[id]??=(async()=>{try{const I=await hqIndice(),m=I?.[id];if(!m||!scaricati().includes(m.g))return false;audio();const c=await caches.open(CASSA),l=[];
+   for(let i=0;i<m.f.length;i+=6)l.push(...await Promise.all(m.f.slice(i,i+6).map(async([f,art,n,peak,loud])=>{const r=await c.match(`samples/${id}/${f}`);if(!r)throw 0;const buf=await ac.decodeAudioData(await r.arrayBuffer()),d=buf.getChannelData(0),e=buf.getChannelData(buf.numberOfChannels-1);let on=0;while(on<d.length-1&&Math.abs(d[on])<peak*.015&&Math.abs(e[on])<peak*.015)on++;return{buf,art,m:n,peak,loud,on:Math.max(0,on/buf.sampleRate-.002)}})));
+   HQ.buf.set(id,l);return true}catch(e){console.warn('suoni',id,e);return false}finally{delete HQ.caricando[id]}})()}
+const peso=()=>[...HQ.buf.values()].flat().reduce((a,s)=>a+s.buf.length*s.buf.numberOfChannels*4,0);
+async function hqPrepara(ids){ids=[...new Set(ids.filter(Boolean))];for(const k of[...HQ.buf.keys()]){if(peso()<15e7)break;if(!ids.includes(k))HQ.buf.delete(k)}for(const id of ids)await hqCarica(id)}
+/* colpo principale degli strumenti senza intonazione */
+const PRINCIPALE={sd:/HitSN/,marcia:/hi_sn/i,bd:/bassdrum_hit/,tom:/TomH_HitS/,conga:/^Conga_HitN/,bongo:/BongoH_Hit1$/,frame:/_Hit$/,cym:/crash1$/,sus:/susCymb1_hit$/,hh:/HitC|Close/,gong:/^gong(_2)?$/,tri:/Triangle1_Hit$/i,tamb:/Tamb1_Hit/,claves:/Claves1/,cow:/Cowbell1_Normal/,cajon:/hit1/,shaker:/Faster_Down|Double_Down/,cabasa:/_Hit/,guiro:/Guiro_Hit/,sleigh:/_Hit|_hit/,claps:/SoloCla/,agogo:/High/,slap:/^slapstick$/,ratchet:/Fast/,anvil:/Hit1/,brake:/Hammer/,slit:/Hi_/};
+function scegli(id,l,{midi,acc,art}){let c,rate=1;if(l[0].m!==null){const p=l.filter(s=>!/roll/i.test(s.art)===!art?.match(/roll/i));let lo=Math.min(...p.map(s=>s.m)),hi=Math.max(...p.map(s=>s.m)),t=midi??(lo+hi)/2;while(t<lo-5)t+=12;while(t>hi+5)t-=12;const d=Math.min(...p.map(s=>Math.abs(s.m-t)));c=p.filter(s=>Math.abs(s.m-t)<=d+.6);rate=null;c.t=t}
+ else c=art?l.filter(s=>s.art===art):l.filter(s=>(PRINCIPALE[id]||/./).test(s.art));if(!c.length)c=l;const t=c.t;c=[...c].sort((a,b)=>a.loud-b.loud);const n=c.length,k=(HQ.giro[id]=(HQ.giro[id]||0)+1),i=acc?n-1-(n>3?k%2:0):Math.max(0,Math.round((n-1)*.6)-(n>2?k%2:0)),s=c[i];return[s,rate??2**((t-s.m)/12)]}
+function suona(id,t,v,opt={}){const l=HQ.buf.get(id);if(!l)return false;const[s,rate]=scegli(id,l,opt),src=ac.createBufferSource(),g=ac.createGain(),vol=v*Math.min(2.2,Math.sqrt(.6/s.peak))*(opt.acc?1.25:1);src.buffer=s.buf;src.playbackRate.value=rate;g.gain.setValueAtTime(vol,t);src.connect(g).connect(ac.destination);src.start(t,s.on);
+ if(opt.dur&&/^(vib|timp)$/.test(id)){const f=t+Math.max(opt.dur,id==='timp'?1.4:.6);g.gain.setValueAtTime(vol,f);g.gain.exponentialRampToValueAtTime(.001,f+.7);src.stop(f+.75)}return true}
+/* le tastiere suonano più alte di come sono scritte */
+const SOPRA={xyl:12,glk:24};
+const playSintetico=play;play=(t,n,dur)=>{const mine=n.part===X.s.part;if(!hqOn()||!mine&&(X.s.only||X.s.mute&&!X.s.bal))return playSintetico(t,n,dur);const id=idParte(n.part);if(!id)return playSintetico(t,n,dur);
+ if(!suona(id,t,X.s.bal?.55:mine?.85:.25,{midi:n.h+12+(SOPRA[id]||0),acc:n.acc,dur})){hqCarica(id);playSintetico(t,n,dur)}};
+const drumSintetico=drum;drum=(t,accent)=>{const id=TIPI[cur?.sound||'sd'];if(hqOn()&&id&&suona(id,t,accent?.9:.55,{acc:accent}))return;if(hqOn()&&id)hqCarica(id);drumSintetico(t,accent)};
+const apriSintetico=openXml;openXml=async s=>{await apriSintetico(s);if(!hqOn()||X?.s!==s||!X.names)return;const ids=X.names.map((_,p)=>idParte(p)).filter(Boolean);if(!ids.length)return;const I=await hqIndice();if(!I)return;
+ if(ids.some(i=>I[i]&&!scaricati().includes(I[i].g))&&!store.get('hqAvviso')){store.set('hqAvviso',1);toast('🎧 Ci sono i suoni veri: torna alla libreria → «Suoni veri»')}await hqPrepara(ids)};
+/* download, per gruppi */
+const mb=b=>(b/1048576).toFixed(0)+' MB';
+async function scaricaGruppo(g,avanza){const I=await hqIndice(),c=await caches.open(CASSA),l=Object.entries(I).filter(([,m])=>m.g===g).flatMap(([id,m])=>m.f.map(f=>`samples/${id}/${f[0]}`));let fatti=0;
+ for(let i=0;i<l.length;i+=6){await Promise.all(l.slice(i,i+6).map(async u=>{if(!await c.match(u)){const r=await fetch(u);if(!r.ok)throw new Error(u);await c.put(u,r)}fatti++}));avanza(Math.round(100*fatti/l.length))}
+ store.set('suoni',[...new Set([...scaricati(),g])])}
+async function togliGruppo(g){const I=await hqIndice(),c=await caches.open(CASSA);for(const[id,m]of Object.entries(I))if(m.g===g){HQ.buf.delete(id);for(const f of m.f)await c.delete(`samples/${id}/${f[0]}`)}store.set('suoni',scaricati().filter(x=>x!==g))}
+async function suoniSheet(){const I=await hqIndice();if(!I)return toast('Serve la connessione');navigator.storage?.persist?.();const dim=g=>Object.values(I).filter(m=>m.g===g).reduce((a,m)=>a+m.b,0),mancano=GRUPPI.filter(([g])=>!scaricati().includes(g));let lavoro=false;
+ const giu=async(b,gs)=>{if(lavoro)return;lavoro=true;try{for(const g of gs)await scaricaGruppo(g,p=>b.textContent=`⏳ ${GRUPPI.find(x=>x[0]===g)[1].slice(3)} ${p}%`);toast('✅ Suoni pronti, anche senza internet');lavoro=false;suoniSheet()}catch(e){console.error(e);lavoro=false;b.textContent='⚠️ Interrotto: tocca per riprendere'}};
+ const usa=btn(hqOn()?'✅ Uso i suoni veri':'⬜ Uso i suoni sintetici',()=>{store.set('hq',!hqOn());suoniSheet()},'opt');
+ const tutto=btn(`⬇️ Scarica tutto (${mb(mancano.reduce((a,[g])=>a+dim(g),0))})`,()=>giu(tutto,mancano.map(x=>x[0])),'pri');
+ sheet('🎧 Suoni veri',el('p',{className:'hint',textContent:'Registrazioni stereo di strumenti reali. Si scaricano una volta (meglio in Wi-Fi) e poi funzionano senza internet.'}),crow(...(mancano.length?[tutto]:[]),usa),
+  el('div',{className:'list'},...GRUPPI.map(([g,n])=>{const ha=scaricati().includes(g),b=btn(ha?'🗑 Elimina':`⬇️ ${mb(dim(g))}`,()=>ha?togliGruppo(g).then(suoniSheet):giu(b,[g]));return el('div',{},el('p',{},el('b',{textContent:n+(ha?' ✅':'')})),el('p',{className:'hint',textContent:Object.values(I).filter(m=>m.g===g).map(m=>m.n).join(', ')}),crow(b))})),
+  crow(btn('🥁 Prova gli strumenti',provaStrumenti,'opt')))}
+function provaStrumenti(){const l=Object.entries(HQ.idx).filter(([,m])=>scaricati().includes(m.g));if(!l.length)return toast('Prima scarica almeno un gruppo');sheet('🥁 Prova gli strumenti',el('div',{className:'list'},...l.map(([id,m])=>btn(m.n,()=>tasti(id),'opt'))))}
+const COLPI=[[/roll.*fast/i,'Rullo veloce'],[/roll/i,'Rullo'],[/cresc/i,'Crescendo'],[/scrape/i,'Strisciato'],[/bow/i,'Con arco'],[/bell/i,'Campana'],[/sidestick|xstick/i,'Bordo'],[/rim/i,'Cerchio'],[/stick/i,'Bacchette'],[/taps/i,'Tocchi'],[/mute/i,'Stoppato'],[/FM|HitM/,'Con dita / battente'],[/shake|crank/i,'Scosso'],[/open|HitO/,'Aperto'],[/close|HitC/i,'Chiuso'],[/loose/i,'Semiaperto'],[/slow/i,'Lento'],[/fast/i,'Veloce'],[/./,'Colpo']];
+const etichetta=a=>{const q=a.split('/').pop();return COLPI.find(c=>c[0].test(q))[1]+' · '+q.replace(/_/g,' ').replace(/cymbal|susCymb|bassdrum|Mid /gi,'').trim()};
+let ottava=4;
+async function tasti(id){const m=HQ.idx[id];sheet(m.n,el('p',{textContent:'Caricamento…'}));await hqPrepara([id]);const l=HQ.buf.get(id);if(!l)return toast('Suoni non disponibili: scaricali di nuovo');const tocca=o=>{audio();suona(id,ac.currentTime+.03,.9,o)};
+ if(l[0].m===null)return sheet(m.n,el('div',{className:'keys'},...[...new Set(l.map(s=>s.art))].map(a=>btn(etichetta(a),()=>tocca({art:a,acc:Math.random()>.5})))),crow(btn('‹ Strumenti',provaStrumenti)));
+ const note=l.map(s=>s.m),lo=Math.floor(Math.min(...note)/12)-1,hi=Math.floor(Math.max(...note)/12)-1,ott=[...Array(hi-lo+1)].map((_,i)=>lo+i);ottava=Math.max(lo,Math.min(hi,ottava));
+ const N=['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'];let rullo=false;const r=btn('Rullo: no',()=>{rullo=!rullo;r.textContent='Rullo: '+(rullo?'sì':'no')},'opt');
+ sheet(m.n,crow(pick('Ottava (reale)',ott.map(n=>[n,n]),ottava,v=>ottava=+v),...(id==='timp'?[r]:[])),el('div',{className:'keys'},...N.map((n,k)=>btn(n,()=>tocca({midi:12*(ottava+1)+k,art:rullo?'roll':null})))),el('p',{className:'hint',textContent:'Fuori dall’estensione dello strumento la nota viene portata nell’ottava più vicina.'}),crow(btn('‹ Strumenti',provaStrumenti)))}
+addEventListener('DOMContentLoaded',()=>{const b=btn('🎧 Suoni veri',suoniSheet);b.id='bHq';($('#bDir')||$('#bFind')).after(b)});
+hqIndice().then(()=>hqOn()&&hqCarica('sd'));
