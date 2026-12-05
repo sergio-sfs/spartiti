@@ -45,3 +45,17 @@ async function suonaBrano(k){if(!C||k<0)return;clearTimeout(C.timer);if(k>=C.lis
 const apriSenzaConcerto=openXml;openXml=async s=>{await apriSenzaConcerto(s);const me=X;if(me?.s!==s||!inConcerto(s))return;me.noLoop=true;const fine=me.onEnd;me.onEnd=()=>{if(s.orig&&(s.sez||0)+1<origDi(s).sez.length)return fine();if(!inConcerto(s))return;const p=songs.find(x=>x.id===C.lista[C.k+1]);toast(p?'Tra poco: '+p.name:'👏 Concerto terminato!');C.timer=setTimeout(()=>suonaBrano(C.k+1),4000)}};
 for(const id of['#back','#xBack'])$(id).addEventListener('click',fineConcerto);
 const cartellaSenzaScaletta=cartella;cartella=f=>{cartellaSenzaScaletta(f);$('#sbody .list').prepend(btn('🎭 Scaletta concerto',()=>scaletta(f),'pri'))};
+/* importazione: da file, foto o cartella intera (utile soprattutto su Android) */
+const PDF_O_FOTO=x=>x.type.startsWith('image/')||/\.(pdf|jpe?g|png|webp|heic|gif|bmp)$/i.test(x.name);
+function scelta(testo,attr,poi,cls='opt'){const i=el('input',{type:'file',hidden:true,multiple:true});for(const[k,v]of Object.entries(attr))i.setAttribute(k,v);i.onchange=()=>{if(!i.files.length)return;const f=[...i.files];close();poi(f)};return el('label',{className:'btn '+cls},testo,i)}
+const importa=f=>$('#file').onchange({target:{files:f,value:''}});
+async function importaCartella(files){const gruppi={};for(const x of files){const p=(x.webkitRelativePath||x.name).split('/');if(p.some(n=>n.startsWith('.'))||!(PDF_O_FOTO(x)||isXml(x)))continue;(gruppi[p.slice(0,-1).join(' - ')||'Importati']??=[]).push(x)}
+ const l=Object.entries(gruppi);if(!l.length)return toast('Nella cartella non ci sono PDF, foto o MusicXML');const prima=folder;
+ for(const[nome,g]of l){toast('Importo: '+nome);store.set('folders',[...new Set([...mieCartelle(),nome])]);folder=nome;await importa(g)}folder=l.length===1?l[0][0]:prima;draw();toast(`✅ ${l.length===1?'Cartella importata':l.length+' cartelle importate'}`)}
+function importaSheet(){sheet('＋ Importa',el('div',{className:'list'},
+ scelta('📄 Da file (PDF, MusicXML, backup)',{accept:'application/*,text/*,.pdf,.xml,.musicxml,.mxl,.json'},importa,'pri'),
+ scelta('🖼 Foto o immagini',{accept:'image/*'},importa),
+ scelta('📁 Cartella intera',{webkitdirectory:''},importaCartella),
+ scelta('🗂 Qualsiasi file',{},importa)),
+ el('p',{className:'hint',textContent:'Cartella: crea in app una cartella con lo stesso nome (una per ogni sottocartella). Le foto della stessa cartella diventano un unico spartito a più pagine. Se il telefono non permette di scegliere cartelle, usa «Da file» e seleziona più file.'}))}
+{const vecchio=$('#file').parentElement,input=$('#file'),b=btn('＋ Importa',importaSheet,'pri');b.id='bImp';input.hidden=true;vecchio.replaceWith(b,input)}

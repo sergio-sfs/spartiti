@@ -51,3 +51,4 @@ header{align-items:center;gap:6px}header h1{font-size:22px;white-space:nowrap}he
 #t-lib .row:has(#bDir){flex-wrap:wrap}#bFind,#bListen{flex:1 1 40%!important}#bDir{order:3;flex:1 1 40%}#bHq{order:4;flex:1 1 40%}
 #conc{position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:5;display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--ac);border-radius:14px;padding:6px 10px}#conc button{min-height:38px;padding:6px 12px}.esito{position:absolute;pointer-events:none;border-radius:6px}
 .ord{display:flex;align-items:center;gap:6px}.ord span{flex:1}.list .ord button{width:48px;flex:0 0 48px;text-align:center;padding:8px 0}
+.list label.btn{display:block;width:100%;box-sizing:border-box;text-align:left;margin:0 0 8px;cursor:pointer}
