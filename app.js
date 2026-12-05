@@ -1,5 +1,5 @@
 'use strict';
-const APP_V='1.7';
+const APP_V='1.8';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
@@ -28,12 +28,12 @@ function draw(){const fs=['Tutti','★',...new Set(songs.map(s=>s.folder).filter
 function songMenu(s){const up=async()=>{await save(s);draw()};
  sheet(s.name,el('div',{className:'list'},btn(s.fav?'☆ Togli dai preferiti':'★ Preferito',async()=>{s.fav=!s.fav;await up();close()}),
  btn('✏️ Rinomina',()=>ask('Nome',s.name,v=>{if(v){s.name=v;up()}})),btn('📁 Cartella / concerto',()=>ask('Cartella (es. Banda, Saggio)',s.folder||'',v=>{s.folder=v;up()})),
- btn('🗑 Elimina',()=>sheet('Eliminare «'+s.name+'»?',row(btn('Sì, elimina',async()=>{await db('songs','readwrite',o=>o.delete(s.id));await db('files','readwrite',o=>o.delete(s.id));close();refresh()},'pri'),btn('Annulla',close))))))}
+ btn('🗑 Elimina',()=>sheet('Eliminare «'+s.name+'»?',row(btn('Sì, elimina',async()=>{await db('songs','readwrite',o=>o.delete(s.id));await db('files','readwrite',o=>o.delete(s.id));await db('files','readwrite',o=>o.delete('au_'+s.id));close();refresh()},'pri'),btn('Annulla',close))))))}
 const loadImg=b=>new Promise((ok,ko)=>{const i=new Image,u=URL.createObjectURL(b);i.onload=()=>ok(i);i.onerror=ko;i.src=u});
 async function openDoc(blobs){if(blobs[0].type==='application/pdf'){const d=await pdfjsLib.getDocument({data:await blobs[0].arrayBuffer()}).promise;
   return{n:d.numPages,async size(i){const v=(await d.getPage(i+1)).getViewport({scale:1});return[v.width,v.height]},async paint(i,c,w){const p=await d.getPage(i+1),v=p.getViewport({scale:w/p.getViewport({scale:1}).width});c.width=v.width;c.height=v.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await p.render({canvasContext:x,viewport:v}).promise},end:()=>d.destroy()}}
  const im=await Promise.all(blobs.map(loadImg));return{n:im.length,async size(i){return[im[i].naturalWidth,im[i].naturalHeight]},async paint(i,c,w){c.width=w;c.height=w*im[i].naturalHeight/im[i].naturalWidth;c.getContext('2d').drawImage(im[i],0,0,c.width,c.height)},end:()=>im.forEach(i=>URL.revokeObjectURL(i.src))}}
-async function addSong(name,blobs){const d=await openDoc(blobs),c=el('canvas');await d.paint(0,c,300);const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,n:d.n,thumb:c.toDataURL('image/jpeg',.7),ann:{},marks:[],bars:{},met:null,last:0};d.end();await db('files','readwrite',o=>o.put(blobs,s.id));await save(s)}
+async function addSong(name,blobs){const d=await openDoc(blobs),c=el('canvas');await d.paint(0,c,300);const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,n:d.n,thumb:c.toDataURL('image/jpeg',.7),ann:{},marks:[],bars:{},met:null,last:0};d.end();await db('files','readwrite',o=>o.put(blobs,s.id));await save(s);return s}
 $('#file').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;const imgs=f.filter(x=>x.type.startsWith('image/')),pdfs=f.filter(x=>x.type==='application/pdf');
  try{navigator.storage?.persist?.();for(const p of pdfs)await addSong(p.name.replace(/\.pdf$/i,''),[p]);if(imgs.length)await addSong(imgs[0].name.replace(/\.\w+$/,''),imgs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})))}catch(err){sheet('Importazione non riuscita',el('p',{textContent:err.message||String(err)}))}refresh()};
 $('#q').oninput=draw;
@@ -92,7 +92,8 @@ function schedule(){while(next<ac.currentTime+.12){const r=M.rud,sub=r?r.sub:M.s
   let level=main?(M.acc[b]??1):0,play=main?level>0:true,hand=null;
   if(r&&!counting){const n=r.notes[Math.floor(tick%(per*r.bars))%r.notes.length];play=n!=='-';hand=play?n.replace(/[^RL]/g,'').slice(-1):null;level=n.includes('>')?2:1;if(play&&n.length>1&&/^[rl]/.test(n))for(let k=n.match(/^[rl]+/)[0].length;k>0;k--)click(t-k*.03,0)}
   if(counting&&!main)play=false;
-  if(play&&!muted)click(t,counting?(i===0?2:1):main||r?level:0,hand);
+  if(main&&!counting&&cur)onBeat(t,bar-(M.count?1:0),b);
+  if(play&&!muted&&(counting||!(cur?.noClick&&hasNotes())))click(t,counting?(i===0?2:1):main||r?level:0,hand);
   if(!counting&&(r?play:true))clicks.push(t);
   if(main)later(t,()=>flash(b,beats,counting,muted));
   next+=60/M.bpm/sub;tick++}
@@ -100,7 +101,7 @@ function schedule(){while(next<ac.currentTime+.12){const r=M.rud,sub=r?r.sub:M.s
 function flash(b,beats,counting,muted){const d=$('#dots');if(d.children.length!==beats+1)d.replaceChildren(...Array.from({length:beats},()=>el('i')),el('span'));[...d.querySelectorAll('i')].forEach((x,k)=>x.className=k===b?'c':'');status(counting?'Conteggio':muted?'🤫 Tieni il tempo':'');
  if(M.flash){const f=$('#beat');f.className=b===0?'f a':'f';setTimeout(()=>f.className='',90)}}
 function status(t){const s=$('#dots span');if(s)s.textContent=[M.bpm+' bpm',t,(M.auto||M.cursor)&&cur?`batt. ${Math.min(bars+1,totalBars())}/${totalBars()}`:''].filter(Boolean).join(' · ')}
-function start(){audio();stop();running=true;tick=bar=0;bars=startBar;startBar=0;barT=null;clicks=[];next=ac.currentTime+.15;timer=setInterval(schedule,25);schedule();$('#dots').classList.add('on');icons();keepAwake();lastT=Date.now()}
+function start(){audio();stop();if(cur)songOffset(startBar);running=true;tick=bar=0;bars=startBar;startBar=0;barT=null;clicks=[];next=ac.currentTime+.15;timer=setInterval(schedule,25);schedule();$('#dots').classList.add('on');icons();keepAwake();lastT=Date.now()}
 function stop(){if(running)logTime();running=false;gen++;clearInterval(timer);$('#dots').classList.remove('on');$('#beat').className='';icons()}
 function icons(){$('#bPlay').textContent=running?'■':'▶';$$('.mplay').forEach(b=>b.textContent=running?'■ Stop':'▶ Avvia')}
 function persist(){const{rud,...c}=M;store.set('met',c);if(cur){cur.met=c;save(cur)}}
@@ -140,7 +141,7 @@ $('#bTr').onclick=$('#navP').onclick=trainer;
 const R=(name,sub,beats,s)=>({name,sub,beats,notes:s.split(' '),bars:1});
 const RUDS=[R('Colpi singoli',4,2,'>R L R L >R L R L'),R('Colpi doppi',4,2,'>R R L L >R R L L'),R('Paradiddle singolo',4,2,'>R L R R >L R L L'),R('Paradiddle doppio',6,2,'>R L R L R R >L R L R L L'),R('Paradiddle-diddle',6,2,'>R L R R L L >R L R R L L'),R('Rullo a 5 (in doppi)',4,2,'R R L L >R - - -'),R('Colpi singoli in terzine',3,2,'>R L R >L R L'),R('Sei colpi',6,2,'>R L L R R >L >R L L R R >L'),R('Flam',2,2,'>lR >rL >lR >rL'),R('Flam tap',4,2,'>lR R >rL L >lR R >rL L'),R('Flam accent',3,2,'>lR L R >rL R L'),R('Drag',2,2,'llR rrL llR rrL')];
 function notation(r){const W=520,n=r.notes.length,dx=(W-30)/n;let s='';r.notes.forEach((v,i)=>{const x=22+i*dx;if(v==='-'){s+=`<text x="${x}" y="46" font-size="18">𝄾</text>`;return}const g=v.match(/^>?([rl]*)/)[1].length;for(let k=0;k<g;k++)s+=`<ellipse cx="${x-9-k*7}" cy="45" rx="3" ry="2.4"/><path d="M${x-6.4-k*7} 45V32" stroke="currentColor"/>`;
-  s+=`<ellipse cx="${x}" cy="45" rx="5.5" ry="4" transform="rotate(-20 ${x} 45)"/><path d="M${x+5} 44V20" stroke="currentColor" stroke-width="1.7"/><text x="${x}" y="68" text-anchor="middle" font-weight="bold">${v.slice(-1)}</text>`;if(v.includes('>'))s+=`<text x="${x}" y="13" text-anchor="middle" font-weight="bold">&gt;</text>`});
+  s+=`<ellipse cx="${x}" cy="45" rx="5.5" ry="4" transform="rotate(-20 ${x} 45)"/><path d="M${x+5} 44V20" stroke="currentColor" stroke-width="1.8"/><text x="${x}" y="68" text-anchor="middle" font-weight="bold">${v.slice(-1)}</text>`;if(v.includes('>'))s+=`<text x="${x}" y="13" text-anchor="middle" font-weight="bold">&gt;</text>`});
  for(let i=0;i<n;i+=r.sub){const e=Math.min(i+r.sub,n)-1;let last=e;while(r.notes[last]==='-')last--;if(last>i)for(let k=0;k<(r.sub>=4?2:1);k++)s+=`<rect x="${27+i*dx}" y="${20+k*6}" width="${(last-i)*dx}" height="3.5"/>`;if(r.sub===3||r.sub===6)s+=`<text x="${27+(i+e)/2*dx}" y="12" font-size="11" font-style="italic">${r.sub}</text>`}
  return`<svg viewBox="0 0 ${W} 74" fill="currentColor">${s}</svg>`}
 $('#ruds').append(...RUDS.map(r=>{const d=el('div',{className:'rud',onclick:()=>{stop();M.rud=r;$$('.rud').forEach(x=>x.classList.toggle('sel',x===d));metro()}},el('b',{textContent:r.name}));d.insertAdjacentHTML('beforeend',notation(r));return d}));
@@ -152,9 +153,9 @@ function drawLog(){const l=store.get('log',{}),g=store.get('goal',20),m=o=>Math.
 $('#goal').onchange=e=>{store.set('goal',+e.target.value||20);drawLog()};
 /* backup */
 const toURL=b=>new Promise(ok=>{const r=new FileReader;r.onload=()=>ok(r.result);r.readAsDataURL(b)});
-$('#exp').onclick=async()=>{const out=[];for(const s of songs){const f=await db('files','readonly',o=>o.get(s.id));out.push({s,f:await Promise.all(f.map(toURL))})}const file=new File([JSON.stringify({songs:out,log:store.get('log',{})})],'bacchette-backup-'+day()+'.json',{type:'application/json'});
+$('#exp').onclick=async()=>{const out=[];for(const s of songs){const f=await db('files','readonly',o=>o.get(s.id));const au=await db('files','readonly',o=>o.get('au_'+s.id));out.push({s,f:await Promise.all(f.map(toURL)),au:au&&await toURL(au)})}const file=new File([JSON.stringify({songs:out,log:store.get('log',{})})],'bacchette-backup-'+day()+'.json',{type:'application/json'});
  const u=URL.createObjectURL(file);sheet('Backup pronto',crow(el('a',{className:'btn pri',href:u,download:file.name,textContent:'⬇ Scarica'}),...(navigator.canShare?.({files:[file]})?[btn('Condividi',()=>navigator.share({files:[file]}).catch(()=>{}))]:[])))};
-$('#imp').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());for(const{s,f}of j.songs){await db('files','readwrite',await Promise.all(f.map(async u=>(await fetch(u)).blob())).then(b=>o=>o.put(b,s.id)));await save(s)}store.set('log',{...j.log,...store.get('log',{})});drawLog();await refresh();sheet('Ripristino completato')}catch{sheet('File di backup non valido')}e.target.value=''};
+$('#imp').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());for(const{s,f,au}of j.songs){if(au){const b=await(await fetch(au)).blob();await db('files','readwrite',o=>o.put(b,'au_'+s.id))}await db('files','readwrite',await Promise.all(f.map(async u=>(await fetch(u)).blob())).then(b=>o=>o.put(b,s.id)));await save(s)}store.set('log',{...j.log,...store.get('log',{})});drawLog();await refresh();sheet('Ripristino completato')}catch{sheet('File di backup non valido')}e.target.value=''};
 $$('nav button[data-t]').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.t));if(running&&M.rud)stop();drawLog()});
 syncBpm();drawLog();refresh();
 $$('.ver').forEach(e=>e.textContent='v'+APP_V);
@@ -188,6 +189,7 @@ const GUIDA=[
 ['🎨 Colori e schermo',['Il pulsante 🎨 cambia sfondo, testo, evidenze e colore della carta, anche con temi pronti. «Automatico», predefinito, segue il sistema.','☀️ tiene lo schermo acceso mentre l’app è in primo piano; 💤 consente lo spegnimento. Se con ☀️ si spegne, aggiorna il dispositivo o imposta il blocco automatico su «Mai».','Il risparmio energetico può impedire di tenerlo acceso.']],
 ['🌐 Spartiti gratis',['Scrivi titolo, autore o strumento e scegli il sito.','Scarica il PDF, torna nell’app e premi «Importa». Serve internet.']],
 ['🎙 Ascolta e trascrivi',['Imposta bpm, tempo, griglia e numero di battute, premi «Registra» e suona dopo il conteggio. Meglio con le cuffie.','Da file audio: indica i bpm esatti; la prima battuta parte dal primo colpo.','Trascrive il ritmo di un solo strumento. Non ricava melodie, accordi o le singole parti di una canzone.','Controlla il risultato e salvalo in libreria. R/L è un suggerimento alternato.']],
+['🔊 Suono',['Ritmi trascritti: «Suona le note» riproduce il tamburo insieme al segnalino, alla velocità che vuoi.','Con PDF e foto abbina un file audio o registra l’esecuzione: puoi rallentare e ripetere.','L’audio abbinato non è sincronizzato col segnalino.','I ritmi trascritti prima della v1.8 vanno trascritti di nuovo per suonare le note.']],
 ['💾 Backup e aggiornamenti',['Spartiti e note restano solo sul dispositivo. In Diario usa «Esporta tutto» per salvarli.','«Ripristina» ricarica un backup, anche su un altro dispositivo.','L’app si aggiorna da sola quando c’è internet; la versione è in alto.']],
 ['🛠 Problemi',['Nessun suono: alza il volume e controlla il silenzioso.','Microfono assente: consentilo nelle impostazioni del browser o del dispositivo.','Versione vecchia: chiudi del tutto l’app e riaprila con internet attivo.']]];
 $('#help').onclick=()=>sheet('❓ Guida · v'+APP_V,...GUIDA.map(([t,l],i)=>el('details',{open:i===0},el('summary',{textContent:t}),el('ul',{},...l.map(x=>el('li',{textContent:x}))))));
@@ -195,6 +197,6 @@ $('#help').onclick=()=>sheet('❓ Guida · v'+APP_V,...GUIDA.map(([t,l],i)=>el('
 let newV=null;
 const idle=()=>!cur&&!running&&!mic.on&&!$('#sheet').classList.contains('on');
 async function applyUpdate(){if(!newV||!idle())return;try{if(sessionStorage.getItem('bk_up')===newV)return;
- await Promise.all(['./','index.html','app.css','app.js','extra.js','cursor.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
+ await Promise.all(['./','index.html','app.css','app.js','extra.js','cursor.js','play.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
 async function checkUpdate(){try{const{v}=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(v!==APP_V){newV=v;applyUpdate()}}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{checkUpdate();applyUpdate()},60000);checkUpdate();
