@@ -29,7 +29,7 @@ const AIUTI=[
 function aiutoDi(t){return AIUTI.find(a=>a[0].test(t))?.[1]||['Tocca una voce per usarla; ✕ chiude il pannello.','La guida completa è nel pulsante ❓ della libreria.']}
 const foglio=sheet;sheet=(title,...nodes)=>{foglio(title,...nodes);if(/Guida/.test(title))return;const h=$('#sbody .sh'),q=btn('❓',()=>{const v=$('#sbody .aiuto');if(v)return v.remove();h.after(el('div',{className:'aiuto'},...aiutoDi(title).map(x=>el('p',{textContent:'• '+x}))))});q.setAttribute('aria-label','Aiuto');q.className='qh';h.lastElementChild.before(q)};
 /* aiuto sulle schermate */
-const SCHERMI={'t-lib':['Tocca un brano per aprirlo; ⋯ apre il suo menu.','Scorri di lato per cambiare sezione.','«Importa», «Cartelle», «Suoni veri» per aggiungere e organizzare.'],'t-sch':['Scegli una lezione, guarda l’esempio e ascoltalo.','Scorri di lato per cambiare sezione.'],'t-rud':['Tocca un rudimento per suonarlo col metronomo. R = destra, L = sinistra.'],'t-log':['Qui vedi il tempo di studio e fai backup o ripristino.'],
+const SCHERMI={'t-lib':['Tocca un brano per aprirlo; ⋯ apre il suo menu.','Scorri di lato per cambiare sezione.','«Importa», «Cartelle», «Suoni veri» per aggiungere e organizzare.','Il pulsante accanto al filtro strumenti cambia vista: Piccole, Elenco, Grandi.'],'t-sch':['Scegli una lezione, guarda l’esempio e ascoltalo.','Scorri di lato per cambiare sezione.'],'t-rud':['Tocca un rudimento per suonarlo col metronomo. R = destra, L = sinistra.'],'t-log':['Qui vedi il tempo di studio e fai backup o ripristino.'],
  xml:['▶ ascolta, 🔁 ripete, il cursore cambia la velocità, ⚙️ altre opzioni.','In alto scegli lo strumento e la vista: Solo parte, Pari, Risalto.','Zoom: allarga o stringi con due dita (o A− A+): lo spartito si reimpagina.','Swipe laterale: parte o brano precedente e successivo.','Brani lunghi: «⬇ Tutto» carica in memoria il brano intero, per eseguirlo senza attese. «⏮ ⏭» e il menu servono per provare a pezzi.','Tocca una battuta per annotarla.'],
  reader:['Tocca a destra o sinistra, oppure scorri di lato, per voltare pagina.','Zoom con due dita; ⤢ torna agli adattamenti.','Tocca al centro per nascondere o mostrare i comandi.','✏️ note, 🔖 salti, 📍 segnalino, ⏱ metronomo.']};
 const aiutoSchermo=(titolo,k)=>{foglio('❓ '+titolo,...SCHERMI[k].map(x=>el('p',{textContent:'• '+x})),crow(btn('📖 Guida completa',()=>$('#help').click())))};
@@ -82,3 +82,8 @@ const fermaSegno=xStop;xStop=()=>{fermaSegno();store.set('inEsec',0)};
 const avvioSegno=xStart;xStart=()=>{avvioSegno();if(X?.playing&&X.s.orig)store.set('inEsec',X.s.id)};
 addEventListener('pagehide',()=>store.set('inEsec',0));
 {const id=store.get('inEsec',0);if(id){store.set('inEsec',0);store.set('intero',false);db('songs','readonly',o=>o.getAll()).then(async()=>{for(let i=0;i<50&&!songs.length;i++)await new Promise(r=>setTimeout(r,200));const s=songs.find(x=>x.id===id);if(s){s.leggero=true;await save(s)}toast('L’app si era chiusa durante l’esecuzione: ho attivato la modalità leggera')})}}
+/* dimensione delle schede in libreria */
+const VISTE=[['vc','▦ Piccole'],['vl','☰ Elenco'],['vg','◻ Grandi']];
+{const bv=btn('',()=>{const i=VISTE.findIndex(v=>v[0]===store.get('vista','vc'));store.set('vista',VISTE[(i+1)%VISTE.length][0]);vista()});bv.id='bVista';bv.setAttribute('aria-label','Cambia dimensione dei brani');$('#instF').after(bv);
+ var vista=()=>{const v=VISTE.find(v=>v[0]===store.get('vista','vc'))||VISTE[0];$('#grid').classList.remove('vc','vl','vg');$('#grid').classList.add(v[0]);bv.textContent=v[1]};vista()}
+SETTINGS.push('vista');

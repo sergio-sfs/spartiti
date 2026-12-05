@@ -60,3 +60,12 @@ header{align-items:center;gap:6px}header h1{font-size:22px;white-space:nowrap}he
 .accbar i{position:absolute;top:-5px;bottom:-5px;width:8px;margin-left:-4px;border-radius:4px;background:#888;transition:left .25s}
 .accbar.ok i{background:#2ea043}.accbar.no i{background:#e5533d}
 .acccosa{text-align:center;font-size:1.3em;font-weight:700;margin:8px}
+/* libreria compatta: più brani per videata */
+#t-lib .row{gap:6px;margin-bottom:6px}#t-lib .row:has(#bDir)>button{flex:1 1 30%!important;min-height:40px;padding:5px 6px;font-size:13px;line-height:1.2}#t-lib .row:has(#bDir)>#bAcc{flex-grow:2!important}
+#bVista{flex:0 0 auto;white-space:nowrap}
+.grid.vc{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.grid.vc .card{border-radius:10px}.grid.vc .card .th{aspect-ratio:4/3!important;background-position:center 50%!important}
+.grid.vc .card .nm{font-size:12px;line-height:1.25;padding:5px 6px 28px;height:100%}.grid.vc .card .nm small{font-size:10px;margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.grid.vc .card .more{min-height:28px;min-width:34px;padding:0 6px;bottom:2px}
+.grid.vl{grid-template-columns:1fr;gap:5px}.grid.vl .card{display:flex;align-items:stretch;border-radius:10px}.grid.vl .card .th{flex:0 0 36px;aspect-ratio:auto;min-height:46px}
+.grid.vl .card .nm{flex:1;min-width:0;padding:4px 46px 4px 9px;font-size:14px;line-height:1.25;align-self:center}.grid.vl .card .nm small{margin-top:1px;font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.grid.vl .card .more{top:50%;bottom:auto;transform:translateY(-50%)}
