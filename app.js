@@ -1,5 +1,5 @@
 'use strict';
-const APP_V='1.8';
+const APP_V='1.9';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
@@ -19,15 +19,16 @@ function ask(title,value,fn){const i=el('input',{value,style:'flex:1'});sheet(ti
 /* library */
 let songs=[],folder='Tutti';
 async function refresh(){songs=(await db('songs','readonly',o=>o.getAll())).sort((a,b)=>a.name.localeCompare(b.name,'it'));draw()}
-function draw(){const fs=['Tutti','★',...new Set(songs.map(s=>s.folder).filter(Boolean))];if(!fs.includes(folder))folder='Tutti';
+function draw(){const fs=['Tutti','★',...new Set(songs.map(s=>s.folder).filter(Boolean)),...new Set(songs.flatMap(s=>(s.inst||[]).map(instName)))];if(!fs.includes(folder))folder='Tutti';
  $('#chips').replaceChildren(...fs.map(f=>btn(f,()=>{folder=f;draw()},f===folder?'opt on':'')));
- const q=$('#q').value.toLowerCase(),l=songs.filter(s=>(folder==='Tutti'||(folder==='★'?s.fav:s.folder===folder))&&(s.name+' '+(s.folder||'')).toLowerCase().includes(q));
+ const q=$('#q').value.toLowerCase(),l=songs.filter(s=>(folder==='Tutti'||(folder==='★'?s.fav:s.folder===folder||(s.inst||[]).some(i=>instName(i)===folder)))&&(s.name+' '+(s.folder||'')).toLowerCase().includes(q));
  $('#grid').replaceChildren(...l.map(s=>{const th=el('div',{className:'th',onclick:()=>openSong(s)});if(s.thumb)th.style.backgroundImage=`url(${s.thumb})`;
-  return el('div',{className:'card'},th,el('div',{className:'nm'},(s.fav?'★ ':'')+s.name,el('small',{textContent:(s.folder||'—')+' · '+s.n+' pag.'})),btn('⋯',()=>songMenu(s),'more'))}));
+  return el('div',{className:'card'},th,el('div',{className:'nm'},(s.fav?'★ ':'')+s.name,el('small',{textContent:[instIcons(s),s.folder||'—',s.n+' pag.'].filter(Boolean).join(' · ')})),btn('⋯',()=>songMenu(s),'more'))}));
  if(!l.length)$('#grid').append(el('div',{className:'empty',textContent:songs.length?'Nessun brano trovato.':'Libreria vuota. Premi «Importa» e scegli PDF o foto degli spartiti.'}))}
 function songMenu(s){const up=async()=>{await save(s);draw()};
  sheet(s.name,el('div',{className:'list'},btn(s.fav?'☆ Togli dai preferiti':'★ Preferito',async()=>{s.fav=!s.fav;await up();close()}),
  btn('✏️ Rinomina',()=>ask('Nome',s.name,v=>{if(v){s.name=v;up()}})),btn('📁 Cartella / concerto',()=>ask('Cartella (es. Banda, Saggio)',s.folder||'',v=>{s.folder=v;up()})),
+ btn('🥁 Strumenti',()=>instSheet(s)),
  btn('🗑 Elimina',()=>sheet('Eliminare «'+s.name+'»?',row(btn('Sì, elimina',async()=>{await db('songs','readwrite',o=>o.delete(s.id));await db('files','readwrite',o=>o.delete(s.id));await db('files','readwrite',o=>o.delete('au_'+s.id));close();refresh()},'pri'),btn('Annulla',close))))))}
 const loadImg=b=>new Promise((ok,ko)=>{const i=new Image,u=URL.createObjectURL(b);i.onload=()=>ok(i);i.onerror=ko;i.src=u});
 async function openDoc(blobs){if(blobs[0].type==='application/pdf'){const d=await pdfjsLib.getDocument({data:await blobs[0].arrayBuffer()}).promise;
@@ -64,7 +65,7 @@ async function keepAwake(){if(!screenOn||document.hidden||(wake&&!wake.released)
 addEventListener('pointerup',e=>{if(!e.target.closest?.('.scr'))keepAwake()},true);keepAwake();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else keepAwake()});
 /* annotations */
-const TOOLS=[['⚫','pen','#111'],['🔴','pen','#e5232b'],['🔵','pen','#1565ff'],['🖍','hl','#ffe600'],['R','st','#e5232b'],['L','st','#1565ff'],['>','st','#111'],['f','st','#111'],['p','st','#111'],['👓','st'],['⚠️','st'],['🧽','er'],['↶','undo'],['✓','end']];
+const TOOLS=[['⚫','pen','#111'],['🔴','pen','#e5232b'],['🔵','pen','#1565ff'],['🖍','hl','#ffe600'],['R','st','#e5232b'],['L','st','#1565ff'],['>','st','#111'],['f','st','#111'],['p','st','#111'],['👓','st'],['⚠️','st'],['SD','st','#7b2cbf'],['BD','st','#7b2cbf'],['TOM','st','#7b2cbf'],['TIMP','st','#7b2cbf'],['PTT','st','#7b2cbf'],['XIL','st','#7b2cbf'],['TRG','st','#7b2cbf'],['TAMB','st','#7b2cbf'],['🧽','er'],['↶','undo'],['✓','end']];
 let tool=TOOLS[1];
 function drawTools(){$('#tools').replaceChildren(...TOOLS.map(t=>btn(t[0],()=>{if(t[1]==='end')return $('#reader').classList.remove('drawing');if(t[1]==='undo'){for(let i=page+shown-1;i>=page;i--)if(cur.ann[i]?.length){cur.ann[i].pop();break}save(cur);return render()}tool=t;drawTools()},t===tool?'on':'')))}
 $('#bPen').onclick=()=>{$('#reader').classList.toggle('drawing');$('#reader').classList.remove('clean');drawTools()};
@@ -141,7 +142,7 @@ $('#bTr').onclick=$('#navP').onclick=trainer;
 const R=(name,sub,beats,s)=>({name,sub,beats,notes:s.split(' '),bars:1});
 const RUDS=[R('Colpi singoli',4,2,'>R L R L >R L R L'),R('Colpi doppi',4,2,'>R R L L >R R L L'),R('Paradiddle singolo',4,2,'>R L R R >L R L L'),R('Paradiddle doppio',6,2,'>R L R L R R >L R L R L L'),R('Paradiddle-diddle',6,2,'>R L R R L L >R L R R L L'),R('Rullo a 5 (in doppi)',4,2,'R R L L >R - - -'),R('Colpi singoli in terzine',3,2,'>R L R >L R L'),R('Sei colpi',6,2,'>R L L R R >L >R L L R R >L'),R('Flam',2,2,'>lR >rL >lR >rL'),R('Flam tap',4,2,'>lR R >rL L >lR R >rL L'),R('Flam accent',3,2,'>lR L R >rL R L'),R('Drag',2,2,'llR rrL llR rrL')];
 function notation(r){const W=520,n=r.notes.length,dx=(W-30)/n;let s='';r.notes.forEach((v,i)=>{const x=22+i*dx;if(v==='-'){s+=`<text x="${x}" y="46" font-size="18">𝄾</text>`;return}const g=v.match(/^>?([rl]*)/)[1].length;for(let k=0;k<g;k++)s+=`<ellipse cx="${x-9-k*7}" cy="45" rx="3" ry="2.4"/><path d="M${x-6.4-k*7} 45V32" stroke="currentColor"/>`;
-  s+=`<ellipse cx="${x}" cy="45" rx="5.5" ry="4" transform="rotate(-20 ${x} 45)"/><path d="M${x+5} 44V20" stroke="currentColor" stroke-width="1.8"/><text x="${x}" y="68" text-anchor="middle" font-weight="bold">${v.slice(-1)}</text>`;if(v.includes('>'))s+=`<text x="${x}" y="13" text-anchor="middle" font-weight="bold">&gt;</text>`});
+  s+=`<ellipse cx="${x}" cy="45" rx="5.5" ry="4" transform="rotate(-20 ${x} 45)"/><path d="M${x+5} 44V20" stroke="currentColor" stroke-width="1.9"/><text x="${x}" y="68" text-anchor="middle" font-weight="bold">${v.slice(-1)}</text>`;if(v.includes('>'))s+=`<text x="${x}" y="13" text-anchor="middle" font-weight="bold">&gt;</text>`});
  for(let i=0;i<n;i+=r.sub){const e=Math.min(i+r.sub,n)-1;let last=e;while(r.notes[last]==='-')last--;if(last>i)for(let k=0;k<(r.sub>=4?2:1);k++)s+=`<rect x="${27+i*dx}" y="${20+k*6}" width="${(last-i)*dx}" height="3.5"/>`;if(r.sub===3||r.sub===6)s+=`<text x="${27+(i+e)/2*dx}" y="12" font-size="11" font-style="italic">${r.sub}</text>`}
  return`<svg viewBox="0 0 ${W} 74" fill="currentColor">${s}</svg>`}
 $('#ruds').append(...RUDS.map(r=>{const d=el('div',{className:'rud',onclick:()=>{stop();M.rud=r;$$('.rud').forEach(x=>x.classList.toggle('sel',x===d));metro()}},el('b',{textContent:r.name}));d.insertAdjacentHTML('beforeend',notation(r));return d}));
@@ -157,7 +158,7 @@ $('#exp').onclick=async()=>{const out=[];for(const s of songs){const f=await db(
  const u=URL.createObjectURL(file);sheet('Backup pronto',crow(el('a',{className:'btn pri',href:u,download:file.name,textContent:'⬇ Scarica'}),...(navigator.canShare?.({files:[file]})?[btn('Condividi',()=>navigator.share({files:[file]}).catch(()=>{}))]:[])))};
 $('#imp').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());for(const{s,f,au}of j.songs){if(au){const b=await(await fetch(au)).blob();await db('files','readwrite',o=>o.put(b,'au_'+s.id))}await db('files','readwrite',await Promise.all(f.map(async u=>(await fetch(u)).blob())).then(b=>o=>o.put(b,s.id)));await save(s)}store.set('log',{...j.log,...store.get('log',{})});drawLog();await refresh();sheet('Ripristino completato')}catch{sheet('File di backup non valido')}e.target.value=''};
 $$('nav button[data-t]').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.t));if(running&&M.rud)stop();drawLog()});
-syncBpm();drawLog();refresh();
+syncBpm();drawLog();addEventListener('DOMContentLoaded',refresh);
 $$('.ver').forEach(e=>e.textContent='v'+APP_V);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 /* colori */
@@ -189,7 +190,8 @@ const GUIDA=[
 ['🎨 Colori e schermo',['Il pulsante 🎨 cambia sfondo, testo, evidenze e colore della carta, anche con temi pronti. «Automatico», predefinito, segue il sistema.','☀️ tiene lo schermo acceso mentre l’app è in primo piano; 💤 consente lo spegnimento. Se con ☀️ si spegne, aggiorna il dispositivo o imposta il blocco automatico su «Mai».','Il risparmio energetico può impedire di tenerlo acceso.']],
 ['🌐 Spartiti gratis',['Scrivi titolo, autore o strumento e scegli il sito.','Scarica il PDF, torna nell’app e premi «Importa». Serve internet.']],
 ['🎙 Ascolta e trascrivi',['Imposta bpm, tempo, griglia e numero di battute, premi «Registra» e suona dopo il conteggio. Meglio con le cuffie.','Da file audio: indica i bpm esatti; la prima battuta parte dal primo colpo.','Trascrive il ritmo di un solo strumento. Non ricava melodie, accordi o le singole parti di una canzone.','Controlla il risultato e salvalo in libreria. R/L è un suggerimento alternato.']],
-['🔊 Suono',['Ritmi trascritti: «Suona le note» riproduce il tamburo insieme al segnalino, alla velocità che vuoi.','Con PDF e foto abbina un file audio o registra l’esecuzione: puoi rallentare e ripetere.','L’audio abbinato non è sincronizzato col segnalino.','I ritmi trascritti prima della v1.8 vanno trascritti di nuovo per suonare le note.']],
+['🔊 Suono',['Ritmi trascritti: «Suona le note» riproduce il tamburo insieme al segnalino, alla velocità che vuoi.','Con PDF e foto abbina un file audio o registra l’esecuzione: puoi rallentare e ripetere.','L’audio abbinato non è sincronizzato col segnalino.','I ritmi trascritti prima della v1.9 vanno trascritti di nuovo per suonare le note.']],
+['🥁 Strumenti',['Con ⋯ → Strumenti assegni gli strumenti a ogni parte e filtri la libreria.','Lo spartito non cambia: importa la parte di ogni strumento. Per i cambi nella stessa parte usa i timbri viola in ✏️ Note.','In 🔊 Suono scegli il timbro con cui sentire i ritmi trascritti (suoni sintetici).','🎹 Note di riferimento, in Rudimenti o in Suono, aiuta con timpani e tastiere.']],
 ['💾 Backup e aggiornamenti',['Spartiti e note restano solo sul dispositivo. In Diario usa «Esporta tutto» per salvarli.','«Ripristina» ricarica un backup, anche su un altro dispositivo.','L’app si aggiorna da sola quando c’è internet; la versione è in alto.']],
 ['🛠 Problemi',['Nessun suono: alza il volume e controlla il silenzioso.','Microfono assente: consentilo nelle impostazioni del browser o del dispositivo.','Versione vecchia: chiudi del tutto l’app e riaprila con internet attivo.']]];
 $('#help').onclick=()=>sheet('❓ Guida · v'+APP_V,...GUIDA.map(([t,l],i)=>el('details',{open:i===0},el('summary',{textContent:t}),el('ul',{},...l.map(x=>el('li',{textContent:x}))))));
@@ -197,6 +199,6 @@ $('#help').onclick=()=>sheet('❓ Guida · v'+APP_V,...GUIDA.map(([t,l],i)=>el('
 let newV=null;
 const idle=()=>!cur&&!running&&!mic.on&&!$('#sheet').classList.contains('on');
 async function applyUpdate(){if(!newV||!idle())return;try{if(sessionStorage.getItem('bk_up')===newV)return;
- await Promise.all(['./','index.html','app.css','app.js','extra.js','cursor.js','play.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
+ await Promise.all(['./','index.html','app.css','app.js','extra.js','cursor.js','play.js','inst.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
 async function checkUpdate(){try{const{v}=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(v!==APP_V){newV=v;applyUpdate()}}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{checkUpdate();applyUpdate()},60000);checkUpdate();
