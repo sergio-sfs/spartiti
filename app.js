@@ -1,5 +1,5 @@
 'use strict';
-const APP_V='1.4';
+const APP_V='1.5';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
