@@ -1,5 +1,5 @@
 'use strict';
-const APP_V='1.12';
+const APP_V='1.13';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
@@ -32,7 +32,7 @@ function songMenu(s){const up=async()=>{await save(s);draw()};
  btn('🗑 Elimina',()=>sheet('Eliminare «'+s.name+'»?',row(btn('Sì, elimina',async()=>{await db('songs','readwrite',o=>o.delete(s.id));await db('files','readwrite',o=>o.delete(s.id));await db('files','readwrite',o=>o.delete('au_'+s.id));close();refresh()},'pri'),btn('Annulla',close))))))}
 const loadImg=b=>new Promise((ok,ko)=>{const i=new Image,u=URL.createObjectURL(b);i.onload=()=>ok(i);i.onerror=ko;i.src=u});
 async function openDoc(blobs){if(blobs[0].type==='application/pdf'){const d=await pdfjsLib.getDocument({data:await blobs[0].arrayBuffer()}).promise;
-  return{n:d.numPages,async size(i){const v=(await d.getPage(i+1)).getViewport({scale:1});return[v.width,v.height]},async paint(i,c,w){const p=await d.getPage(i+1),v=p.getViewport({scale:w/p.getViewport({scale:1}).width});c.width=v.width;c.height=v.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await p.render({canvasContext:x,viewport:v}).promise},end:()=>d.destroy()}}
+  return{n:d.numPages,async text(i){return(await(await d.getPage(i+1)).getTextContent()).items.map(t=>t.str).join(' ')},async size(i){const v=(await d.getPage(i+1)).getViewport({scale:1});return[v.width,v.height]},async paint(i,c,w){const p=await d.getPage(i+1),v=p.getViewport({scale:w/p.getViewport({scale:1}).width});c.width=v.width;c.height=v.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await p.render({canvasContext:x,viewport:v}).promise},end:()=>d.destroy()}}
  const im=await Promise.all(blobs.map(loadImg));return{n:im.length,async size(i){return[im[i].naturalWidth,im[i].naturalHeight]},async paint(i,c,w){c.width=w;c.height=w*im[i].naturalHeight/im[i].naturalWidth;c.getContext('2d').drawImage(im[i],0,0,c.width,c.height)},end:()=>im.forEach(i=>URL.revokeObjectURL(i.src))}}
 async function addSong(name,blobs){const d=await openDoc(blobs),c=el('canvas');await d.paint(0,c,300);const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,n:d.n,thumb:c.toDataURL('image/jpeg',.7),ann:{},marks:[],bars:{},met:null,last:0};d.end();await db('files','readwrite',o=>o.put(blobs,s.id));await save(s);return s}
 $('#file').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;const imgs=f.filter(x=>x.type.startsWith('image/')),pdfs=f.filter(x=>x.type==='application/pdf'||/\.pdf$/i.test(x.name)),xmls=f.filter(isXml);
@@ -69,7 +69,7 @@ async function keepAwake(){if(!screenOn||document.hidden||(wake&&!wake.released)
 addEventListener('pointerup',e=>{if(!e.target.closest?.('.scr'))keepAwake()},true);keepAwake();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else keepAwake()});
 /* annotations */
-const TOOLS=[['⚫','pen','#111'],['🔴','pen','#e5232b'],['🔵','pen','#1565ff'],['🖍','hl','#ffe600'],['R','st','#e5232b'],['L','st','#1565ff'],['>','st','#111'],['f','st','#111'],['p','st','#111'],['👓','st'],['⚠️','st'],['SD','st','#7b2cbf'],['BD','st','#7b2cbf'],['TOM','st','#7b2cbf'],['TIMP','st','#7b2cbf'],['PTT','st','#7b2cbf'],['XIL','st','#7b2cbf'],['TRG','st','#7b2cbf'],['TAMB','st','#7b2cbf'],['🧽','er'],['↶','undo'],['✓','end']];
+const TOOLS=[['⚫','pen','#111'],['🔴','pen','#e5232b'],['🔵','pen','#1565ff'],['🖍','hl','#ffe600'],['R','st','#e5232b'],['L','st','#1565ff'],['>','st','#111'],['f','st','#111'],['p','st','#111'],['Aa','txt','#e5232b'],['👓','st'],['⚠️','st'],['SD','st','#7b2cbf'],['BD','st','#7b2cbf'],['TOM','st','#7b2cbf'],['TIMP','st','#7b2cbf'],['PTT','st','#7b2cbf'],['XIL','st','#7b2cbf'],['TRG','st','#7b2cbf'],['TAMB','st','#7b2cbf'],['🧽','er'],['↶','undo'],['✓','end']];
 let tool=TOOLS[1];
 function drawTools(){$('#tools').replaceChildren(...TOOLS.map(t=>btn(t[0],()=>{if(t[1]==='end')return $('#reader').classList.remove('drawing');if(t[1]==='undo'){for(let i=page+shown-1;i>=page;i--)if(cur.ann[i]?.length){cur.ann[i].pop();break}save(cur);return render()}tool=t;drawTools()},t===tool?'on':'')))}
 $('#bPen').onclick=()=>{$('#reader').classList.toggle('drawing');$('#reader').classList.remove('clean');drawTools()};
@@ -77,7 +77,7 @@ function paintOne(x,a,W,H){x.save();if(a.t==='st'){x.fillStyle=a.c||'#000';x.fon
 function paintAnn(c,i){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);(cur.ann[i]||[]).forEach(a=>paintOne(x,a,c.width,c.height))}
 function bindDraw(c,i){let a=null;const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
  const erase=p=>{const l=cur.ann[i]||[],k=l.filter(o=>!o.p.some(q=>Math.hypot(q[0]-p[0],(q[1]-p[1])*c.height/c.width)<.025));if(k.length!==l.length){cur.ann[i]=k;paintAnn(c,i)}};
- c.onpointerdown=e=>{if(!$('#reader').classList.contains('drawing'))return;c.setPointerCapture(e.pointerId);const p=pt(e),[s,t,col]=tool;if(t==='er'){a='er';return erase(p)}a={t,c:col,s,p:[p]};if(t==='st'){(cur.ann[i]??=[]).push(a);a=null;paintAnn(c,i);save(cur)}};
+ c.onpointerdown=e=>{if(!$('#reader').classList.contains('drawing'))return;c.setPointerCapture(e.pointerId);const p=pt(e),[s,t,col]=tool;if(t==='er'){a='er';return erase(p)}if(t==='txt'){const song=cur;return ask('Nota di testo','',v=>{if(!v)return;(song.ann[i]??=[]).push({t:'st',txt:true,c:col,s:v,p:[p]});save(song);paintAnn(c,i)})}a={t,c:col,s,p:[p]};if(t==='st'){(cur.ann[i]??=[]).push(a);a=null;paintAnn(c,i);save(cur)}};
  c.onpointermove=e=>{if(!a)return;if(a==='er')return erase(pt(e));a.p.push(pt(e));paintAnn(c,i);paintOne(c.getContext('2d'),a,c.width,c.height)};
  c.onpointerup=c.onpointercancel=()=>{if(!a)return;if(a!=='er')(cur.ann[i]??=[]).push(a);a=null;paintAnn(c,i);save(cur)}}
 /* jumps */
@@ -186,6 +186,7 @@ paintTheme();$('#theme').onclick=themes;
 const GUIDA=[
 ['🚀 Primi passi',['Premi «＋ Importa» e scegli uno o più PDF, oppure foto dello spartito.','Più foto scelte insieme diventano un unico brano, in ordine di nome.','Tocca la copertina per aprirlo. Con ⋯ rinomini, metti in una cartella, segni come preferito o elimini.','Per installarla: iPhone/iPad Safari → Condividi → «Aggiungi alla schermata Home»; Android Chrome → ⋮ → «Installa app».']],
 ['📖 Lettura',['Tocca a destra o scorri verso sinistra: pagina avanti. Tocca a sinistra: indietro.','Tocca al centro per nascondere o mostrare i comandi.','🌙 modalità notte. ⤢ passa da pagina intera a ingrandito 150% e 220% (in orizzontale anche tutta larghezza).','Da ingrandito trascina col dito; toccando a destra avanzi lungo la riga, poi in basso, poi di pagina.','In orizzontale su tablet, con pagina intera, vedi due pagine.','Pedali Bluetooth che inviano frecce o Pagina su/giù: voltano pagina.']],
+['🔍 Cerca e annotazioni',['PDF e foto: in ✏️ Note «Aa» scrive un testo dove tocchi.','🔍 nel lettore: vai a una pagina o cerca nelle tue note, nei salti e nel testo del PDF (le scansioni non ne hanno).','Interattivi: tocca una battuta per evidenziarla, scrivere una nota o partire da lì. 🔍 va a una battuta e cerca le note.']],
 ['✏️ Note e 🔖 Salti',['✏️ Note: penna, evidenziatore, timbri R, L, accento, f, p, occhiali, attenzione.','🧽 cancella, ↶ annulla l’ultima nota, ✓ chiude.','🔖 Salti: salva la pagina come Segno, Coda o Ritornello e ci torni con un tocco.']],
 ['⏱ Metronomo',['▶ avvia e ferma. Il pulsante con i bpm apre le impostazioni.','TAP: batti più volte per impostare la velocità.','Tocca i numeri dei battiti per scegliere: accento, normale, muto.','Scalata di velocità: aumenta i bpm ogni tot battute fino al massimo.','Battute fantasma: il click tace per alcune battute e devi tenere il tempo.','Ogni brano ricorda il suo metronomo.']],
 ['📍 Segnalino e voltapagina',['Con il metronomo avviato la linea rossa segue il punto di lettura; la battuta in corso è evidenziata.','Premi 📍 Segno: indica le battute per riga e correggi le righe diverse. «▶ da qui» riparte da una riga.','Se le righe non sono riconosciute bene, usa «Segna righe a mano»: tocca inizio e fine di ogni riga, in ordine.','Attiva «Voltapagina automatico» per girare pagina alla fine dell’ultima riga.','Le battute di una riga sono considerate di uguale larghezza. Ritornelli e salti vanno gestiti con 🔖 o «▶ da qui».']],
@@ -204,6 +205,6 @@ $('#help').onclick=()=>sheet('❓ Guida · v'+APP_V,...GUIDA.map(([t,l],i)=>el('
 let newV=null;
 const idle=()=>!cur&&!X&&!running&&!mic.on&&!$('#sheet').classList.contains('on');
 async function applyUpdate(){if(!newV||!idle())return;try{if(sessionStorage.getItem('bk_up')===newV)return;
- await Promise.all(['./','index.html','app.css','app.js','extra.js','cursor.js','play.js','inst.js','xml.js','brani.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
+ await Promise.all(['./','index.html','app.css','app.js','extra.js','cursor.js','play.js','inst.js','xml.js','brani.js','note.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
 async function checkUpdate(){try{const{v}=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(v!==APP_V){newV=v;applyUpdate()}}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{checkUpdate();applyUpdate()},60000);checkUpdate();
