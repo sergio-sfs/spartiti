@@ -1,5 +1,5 @@
 'use strict';
-const APP_V='1.6';
+const APP_V='1.7';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
@@ -43,7 +43,7 @@ async function openSong(s){try{const b=await db('files','readonly',o=>o.get(s.id
  cur=s;page=Math.min(s.last||0,doc.n-1);if(s.met)Object.assign(M,s.met);M.rud=null;$('#title').textContent=s.name;$('#reader').classList.add('on');$('#reader').classList.remove('clean','drawing');syncBpm();keepAwake();render()}
 async function render(){if(!cur)return;const t=++token,two=innerWidth>innerHeight&&innerWidth>700&&doc.n>1&&fit==='page';shown=two?2:1;const list=[page];if(two&&page+1<doc.n)list.push(page+1);
  const nodes=[];for(const i of list){const[w,h]=await doc.size(i);const k=fit==='width'?innerWidth/w:Math.min((innerWidth-(list.length-1)*4)/list.length/w,innerHeight/h);
-  const box=el('div',{className:'pg'});box.style.width=w*k+'px';box.style.height=h*k+'px';const c=el('canvas'),a=el('canvas');const px=Math.min(w*k*(devicePixelRatio||1),2200);await doc.paint(i,c,px);if(t!==token)return;a.width=c.width;a.height=c.height;box.append(c,a);paintAnn(a,i);bindDraw(a,i);nodes.push(box)}
+  const box=el('div',{className:'pg'});box.dataset.i=i;box.style.width=w*k+'px';box.style.height=h*k+'px';const c=el('canvas'),a=el('canvas');const px=Math.min(w*k*(devicePixelRatio||1),2200);await doc.paint(i,c,px);if(t!==token)return;a.width=c.width;a.height=c.height;box.append(c,a);paintAnn(a,i);bindDraw(a,i);nodes.push(box)}
  $('#pages').replaceChildren(...nodes);$('#stage').scrollTop=0;$('#pn').textContent=list.map(i=>i+1).join('-')+'/'+doc.n;cur.last=page;save(cur)}
 function turn(d){if(!cur)return;const s=$('#stage');if(fit==='width'){const max=s.scrollHeight-s.clientHeight;if(d>0&&s.scrollTop<max-5)return s.scrollBy({top:s.clientHeight*.55,behavior:'smooth'});if(d<0&&s.scrollTop>5)return s.scrollBy({top:-s.clientHeight*.55,behavior:'smooth'})}
  const n=page+d*shown;if(n<0||n>=doc.n)return;page=n;bars=0;render()}
@@ -86,7 +86,8 @@ function audio(){ac??=new(window.AudioContext||window.webkitAudioContext)();try{
 function click(t,level,hand){const o=ac.createOscillator(),g=ac.createGain(),f=level===2?1900:level===1?1300:850;o.type=M.sound==='beep'?'sine':'triangle';o.frequency.setValueAtTime(hand==='L'?f*.7:f,t);if(M.sound==='wood')o.frequency.exponentialRampToValueAtTime(f*.45,t+.04);g.gain.setValueAtTime(level===2?.9:level===1?.6:.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.06)}
 const later=(t,f)=>{const g=gen;setTimeout(()=>g===gen&&running&&f(),Math.max(0,(t-ac.currentTime)*1000))};
 function schedule(){while(next<ac.currentTime+.12){const r=M.rud,sub=r?r.sub:M.sub,beats=r?r.beats:M.beats,per=beats*sub,i=tick%per,b=Math.floor(i/sub),main=i%sub===0,t=next;
-  if(i===0&&tick){bar++;if(M.ramp&&bar>(M.count?1:0)&&(bar-(M.count?1:0))%Math.max(1,M.every)===0&&M.bpm<M.max){M.bpm=Math.min(M.max,M.bpm+M.step);later(t,syncBpm)}if(M.auto&&cur&&bar>(M.count?1:0))later(t,()=>{if(++bars>=(cur.bars[page]||16)){bars=0;turn(1)}status()})}
+  if(i===0&&tick){bar++;if(M.ramp&&bar>(M.count?1:0)&&(bar-(M.count?1:0))%Math.max(1,M.every)===0&&M.bpm<M.max){M.bpm=Math.min(M.max,M.bpm+M.step);later(t,syncBpm)}}
+  if(i===0&&cur&&bar>=(M.count?1:0)){const done=bar>(M.count?1:0),dur=per/sub*60/M.bpm;later(t,()=>{barT=t;barDur=dur;if(done){bars++;if(M.auto&&bars>=totalBars()&&page+shown<doc.n){bars=0;turn(1)}status()}})}
   const counting=M.count&&bar===0,muted=!counting&&M.gap&&(bar-(M.count?1:0))%(M.play+M.mute)>=M.play;
   let level=main?(M.acc[b]??1):0,play=main?level>0:true,hand=null;
   if(r&&!counting){const n=r.notes[Math.floor(tick%(per*r.bars))%r.notes.length];play=n!=='-';hand=play?n.replace(/[^RL]/g,'').slice(-1):null;level=n.includes('>')?2:1;if(play&&n.length>1&&/^[rl]/.test(n))for(let k=n.match(/^[rl]+/)[0].length;k>0;k--)click(t-k*.03,0)}
@@ -98,8 +99,8 @@ function schedule(){while(next<ac.currentTime+.12){const r=M.rud,sub=r?r.sub:M.s
  if(clicks.length>200)clicks.splice(0,100)}
 function flash(b,beats,counting,muted){const d=$('#dots');if(d.children.length!==beats+1)d.replaceChildren(...Array.from({length:beats},()=>el('i')),el('span'));[...d.querySelectorAll('i')].forEach((x,k)=>x.className=k===b?'c':'');status(counting?'Conteggio':muted?'🤫 Tieni il tempo':'');
  if(M.flash){const f=$('#beat');f.className=b===0?'f a':'f';setTimeout(()=>f.className='',90)}}
-function status(t){const s=$('#dots span');if(s)s.textContent=[M.bpm+' bpm',t,M.auto&&cur?`batt. ${bars+1}/${cur.bars[page]||16}`:''].filter(Boolean).join(' · ')}
-function start(){audio();stop();running=true;tick=bar=bars=0;clicks=[];next=ac.currentTime+.15;timer=setInterval(schedule,25);schedule();$('#dots').classList.add('on');icons();keepAwake();lastT=Date.now()}
+function status(t){const s=$('#dots span');if(s)s.textContent=[M.bpm+' bpm',t,(M.auto||M.cursor)&&cur?`batt. ${Math.min(bars+1,totalBars())}/${totalBars()}`:''].filter(Boolean).join(' · ')}
+function start(){audio();stop();running=true;tick=bar=0;bars=startBar;startBar=0;barT=null;clicks=[];next=ac.currentTime+.15;timer=setInterval(schedule,25);schedule();$('#dots').classList.add('on');icons();keepAwake();lastT=Date.now()}
 function stop(){if(running)logTime();running=false;gen++;clearInterval(timer);$('#dots').classList.remove('on');$('#beat').className='';icons()}
 function icons(){$('#bPlay').textContent=running?'■':'▶';$$('.mplay').forEach(b=>b.textContent=running?'■ Stop':'▶ Avvia')}
 function persist(){const{rud,...c}=M;store.set('met',c);if(cur){cur.met=c;save(cur)}}
@@ -139,7 +140,7 @@ $('#bTr').onclick=$('#navP').onclick=trainer;
 const R=(name,sub,beats,s)=>({name,sub,beats,notes:s.split(' '),bars:1});
 const RUDS=[R('Colpi singoli',4,2,'>R L R L >R L R L'),R('Colpi doppi',4,2,'>R R L L >R R L L'),R('Paradiddle singolo',4,2,'>R L R R >L R L L'),R('Paradiddle doppio',6,2,'>R L R L R R >L R L R L L'),R('Paradiddle-diddle',6,2,'>R L R R L L >R L R R L L'),R('Rullo a 5 (in doppi)',4,2,'R R L L >R - - -'),R('Colpi singoli in terzine',3,2,'>R L R >L R L'),R('Sei colpi',6,2,'>R L L R R >L >R L L R R >L'),R('Flam',2,2,'>lR >rL >lR >rL'),R('Flam tap',4,2,'>lR R >rL L >lR R >rL L'),R('Flam accent',3,2,'>lR L R >rL R L'),R('Drag',2,2,'llR rrL llR rrL')];
 function notation(r){const W=520,n=r.notes.length,dx=(W-30)/n;let s='';r.notes.forEach((v,i)=>{const x=22+i*dx;if(v==='-'){s+=`<text x="${x}" y="46" font-size="18">𝄾</text>`;return}const g=v.match(/^>?([rl]*)/)[1].length;for(let k=0;k<g;k++)s+=`<ellipse cx="${x-9-k*7}" cy="45" rx="3" ry="2.4"/><path d="M${x-6.4-k*7} 45V32" stroke="currentColor"/>`;
-  s+=`<ellipse cx="${x}" cy="45" rx="5.5" ry="4" transform="rotate(-20 ${x} 45)"/><path d="M${x+5} 44V20" stroke="currentColor" stroke-width="1.6"/><text x="${x}" y="68" text-anchor="middle" font-weight="bold">${v.slice(-1)}</text>`;if(v.includes('>'))s+=`<text x="${x}" y="13" text-anchor="middle" font-weight="bold">&gt;</text>`});
+  s+=`<ellipse cx="${x}" cy="45" rx="5.5" ry="4" transform="rotate(-20 ${x} 45)"/><path d="M${x+5} 44V20" stroke="currentColor" stroke-width="1.7"/><text x="${x}" y="68" text-anchor="middle" font-weight="bold">${v.slice(-1)}</text>`;if(v.includes('>'))s+=`<text x="${x}" y="13" text-anchor="middle" font-weight="bold">&gt;</text>`});
  for(let i=0;i<n;i+=r.sub){const e=Math.min(i+r.sub,n)-1;let last=e;while(r.notes[last]==='-')last--;if(last>i)for(let k=0;k<(r.sub>=4?2:1);k++)s+=`<rect x="${27+i*dx}" y="${20+k*6}" width="${(last-i)*dx}" height="3.5"/>`;if(r.sub===3||r.sub===6)s+=`<text x="${27+(i+e)/2*dx}" y="12" font-size="11" font-style="italic">${r.sub}</text>`}
  return`<svg viewBox="0 0 ${W} 74" fill="currentColor">${s}</svg>`}
 $('#ruds').append(...RUDS.map(r=>{const d=el('div',{className:'rud',onclick:()=>{stop();M.rud=r;$$('.rud').forEach(x=>x.classList.toggle('sel',x===d));metro()}},el('b',{textContent:r.name}));d.insertAdjacentHTML('beforeend',notation(r));return d}));
@@ -181,7 +182,7 @@ const GUIDA=[
 ['📖 Lettura',['Tocca a destra o scorri verso sinistra: pagina avanti. Tocca a sinistra: indietro.','Tocca al centro per nascondere o mostrare i comandi.','🌙 modalità notte. ⤢ passa da pagina intera a tutta larghezza.','In orizzontale su tablet, con pagina intera, vedi due pagine.','Pedali Bluetooth che inviano frecce o Pagina su/giù: voltano pagina.']],
 ['✏️ Note e 🔖 Salti',['✏️ Note: penna, evidenziatore, timbri R, L, accento, f, p, occhiali, attenzione.','🧽 cancella, ↶ annulla l’ultima nota, ✓ chiude.','🔖 Salti: salva la pagina come Segno, Coda o Ritornello e ci torni con un tocco.']],
 ['⏱ Metronomo',['▶ avvia e ferma. Il pulsante con i bpm apre le impostazioni.','TAP: batti più volte per impostare la velocità.','Tocca i numeri dei battiti per scegliere: accento, normale, muto.','Scalata di velocità: aumenta i bpm ogni tot battute fino al massimo.','Battute fantasma: il click tace per alcune battute e devi tenere il tempo.','Ogni brano ricorda il suo metronomo.']],
-['📄 Voltapagina automatico',['Premi 📄 Auto, attivalo e indica quante battute ha ogni pagina (di partenza 16).','Funziona con il metronomo avviato; il conteggio iniziale non viene contato.']],
+['📍 Segnalino e voltapagina',['Con il metronomo avviato la linea rossa segue il punto di lettura; la battuta in corso è evidenziata.','Premi 📍 Segno: indica le battute per riga e correggi le righe diverse. «▶ da qui» riparte da una riga.','Se le righe non sono riconosciute bene, usa «Segna righe a mano»: tocca inizio e fine di ogni riga, in ordine.','Attiva «Voltapagina automatico» per girare pagina alla fine dell’ultima riga.','Le battute di una riga sono considerate di uguale larghezza. Ritornelli e salti vanno gestiti con 🔖 o «▶ da qui».']],
 ['🎯 Precisione',['Usa le cuffie, meglio con filo, così il microfono non sente il click.','Premi «Avvia», consenti il microfono e suona un colpo per ogni click.','La prima volta suona almeno 8 colpi a tempo e premi «Calibra ritardo».','Se non rileva i colpi abbassa la Soglia; se rileva rumori alzala.','Verde: ottimo (meno di 20 ms). Giallo: discreto. Rosso: da migliorare.']],
 ['✋ Rudimenti e 📈 Diario',['Tocca un rudimento e premi «Avvia»: R = destra, L = sinistra, > = accento.','Il Diario conta il tempo con il metronomo acceso: oggi, ultimi 7 giorni, giorni di fila.','Imposta l’obiettivo giornaliero: la barra diventa verde quando lo raggiungi.']],
 ['🎨 Colori e schermo',['Il pulsante 🎨 cambia sfondo, testo, evidenze e colore della carta, anche con temi pronti. «Automatico», predefinito, segue il sistema.','☀️ tiene lo schermo acceso mentre l’app è in primo piano; 💤 consente lo spegnimento. Se con ☀️ si spegne, aggiorna il dispositivo o imposta il blocco automatico su «Mai».','Il risparmio energetico può impedire di tenerlo acceso.']],
@@ -194,6 +195,6 @@ $('#help').onclick=()=>sheet('❓ Guida · v'+APP_V,...GUIDA.map(([t,l],i)=>el('
 let newV=null;
 const idle=()=>!cur&&!running&&!mic.on&&!$('#sheet').classList.contains('on');
 async function applyUpdate(){if(!newV||!idle())return;try{if(sessionStorage.getItem('bk_up')===newV)return;
- await Promise.all(['./','index.html','app.css','app.js','extra.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
+ await Promise.all(['./','index.html','app.css','app.js','extra.js','cursor.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
 async function checkUpdate(){try{const{v}=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(v!==APP_V){newV=v;applyUpdate()}}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{checkUpdate();applyUpdate()},60000);checkUpdate();
