@@ -10,7 +10,7 @@ async function readXml(blob){const b=new Uint8Array(await blob.arrayBuffer());if
 const guess=n=>[[/timp|pauk/i,'timp'],[/snare|rullante|caisse|tamburo|trommel/i,'sd'],[/bass ?drum|cassa|gran/i,'bd'],[/cym|piatt|becken/i,'cym'],[/xyl|silo|marim|vibra|glock/i,'mal'],[/triang/i,'tri'],[/tamb/i,'tamb'],[/wood|block/i,'wood'],[/conga|bongo/i,'conga'],[/tom/i,'tom'],[/drum|batter|percus/i,'sd']].find(([r])=>r.test(n))?.[1]||'tone';
 async function openXml(s){stop();const view=$('#xml');view.classList.add('on');$('#xTitle').textContent=s.name;$('#xBox').replaceChildren(el('p',{textContent:'Caricamento…',style:'color:#000;padding:20px'}));keepAwake();const me=X={s,playing:false,timers:[]};
  try{await loadScript('osmd.min.js');const data=await readXml((await db('files','readonly',o=>o.get(s.id)))[0]);if(X!==me)return;$('#xBox').replaceChildren();
-  const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay($('#xBox'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:true,followCursor:false});await osmd.load(data);if(X!==me)return;me.osmd=osmd;
+  const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay($('#xBox'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:true,followCursor:false,autoBeam:!!(s.builtin||s.demo)});await osmd.load(data);if(X!==me)return;me.osmd=osmd;
   const ins=osmd.Sheet.Instruments;me.names=ins.map((i,k)=>i.Name?.trim()||'Parte '+(k+1));
   if(s.part===undefined){const k=me.names.findIndex(n=>guess(n)!=='tone');s.part=Math.max(0,k)}
   s.speed??=Math.round(osmd.Sheet.DefaultStartTempoInBpm||100);s.zoom??=.7;s.only??=true;
@@ -20,7 +20,7 @@ function xDraw(){const{osmd,s}=X;xStop();osmd.Sheet.Instruments.forEach((i,k)=>i
  $('#xOnly').textContent=s.only?'👤 Solo parte':'👥 Tutti';$('#xBpm').textContent=s.speed;$('#xSpeed').value=s.speed;save(s)}
 function timeline(){const c=X.osmd.cursor,steps=[],ins=X.osmd.Sheet.Instruments;c.reset();let guard=0;
  while(!c.iterator.EndReached&&guard++<20000){const it=c.iterator,notes=[];for(const v of it.CurrentVoiceEntries||[])for(const n of v.Notes){if(n.isRest()||(n.NoteTie&&n.NoteTie.StartNote!==n))continue;const part=ins.indexOf(n.ParentStaffEntry.ParentStaff.ParentInstrument);let len=n.Length.RealValue;if(n.NoteTie)len=n.NoteTie.Notes.reduce((a,x)=>a+x.Length.RealValue,0);notes.push({part,len,h:n.halfTone})}
-  steps.push({t:(it.currentEnrolledTimestamp||it.CurrentEnrolledTimestamp||it.currentTimeStamp).RealValue,bar:it.CurrentMeasureIndex,notes,len:Math.min(...(it.CurrentVoiceEntries||[]).flatMap(v=>v.Notes.map(n=>n.Length.RealValue)),1)});c.next()}
+  steps.push({t:(it.currentEnrolledTimestamp||it.CurrentEnrolledTimestamp||it.currentTimeStamp).RealValue,bar:it.CurrentMeasureIndex,notes,len:Math.max(0,...(it.CurrentVoiceEntries||[]).flatMap(v=>v.Notes.map(n=>n.Length.RealValue)))});c.next()}
  steps.forEach((p,i)=>p.d=i+1<steps.length?Math.max(0,steps[i+1].t-p.t):p.len);return steps}
 function play(t,n,dur){const mine=n.part===X.s.part,v=mine?.8:.18;if(!mine&&(X.s.only||X.s.mute))return;const kind=mine&&X.s.timbre?X.s.timbre:guess(X.names[n.part]||''),f=440*2**((n.h+12-69)/12);
  if(kind==='tone'){tone(t,f,Math.min(1.5,dur+.1),v*.6,'triangle')}else if(kind==='timp'){tone(t,f,Math.max(.5,Math.min(1.6,dur)),v);tone(t,f*1.5,.4,v*.25)}else if(kind==='mal'){tone(t,f,.6,v);tone(t,f*4,.1,v*.2)}
