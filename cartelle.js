@@ -31,3 +31,17 @@ pdfSheet=s=>{if(!s.xml)return offriPdf(s.name,p=>pagesOfImage(s,p));
 function pdfCartella(f){const l=songs.filter(s=>s.folder===f);if(!l.length)return toast('La cartella è vuota');
  const vai=()=>offriPdf(f,async p=>{const out=[];for(const[i,s]of l.entries())out.push(...await(s.xml?pagesOfXml:pagesOfImage)(s,t=>p(`Brano ${i+1} di ${l.length}: ${t}`)));return out});
  if(l.length<=10)return vai();sheet('🖨 '+f,el('p',{textContent:`Sono ${l.length} brani: il PDF sarà grande e richiede tempo.`}),crow(btn('Crea comunque',vai,'pri'),btn('Annulla',()=>cartella(f))))}
+/* scaletta da concerto: i brani di una cartella uno dopo l'altro */
+let C=null;SETTINGS.push('ordini');
+const inOrdine=f=>{const o=(store.get('ordini',{})[f])||[],p=s=>{const i=o.indexOf(s.id);return i<0?1e6:i};return songs.filter(s=>s.folder===f).sort((a,b)=>p(a)-p(b)||a.name.localeCompare(b.name,'it'))};
+function scaletta(f){const l=inOrdine(f);if(!l.length)return toast('La cartella è vuota');const muovi=(i,d)=>{const ids=l.map(s=>s.id),[x]=ids.splice(i,1);ids.splice(i+d,0,x);store.set('ordini',{...store.get('ordini',{}),[f]:ids});scaletta(f)};
+ sheet('🎭 Scaletta: '+f,el('p',{className:'hint',textContent:'Riordina con le frecce. Gli spartiti interattivi suonano uno dopo l’altro; con PDF e foto vai avanti con ⏭.'}),el('div',{className:'list'},...l.map((s,i)=>el('div',{className:'ord'},el('span',{textContent:`${i+1}. ${s.name}`}),btn('▲',()=>i&&muovi(i,-1)),btn('▼',()=>i<l.length-1&&muovi(i,1))))),crow(btn('▶ Inizia il concerto',()=>{close();C={lista:l.map(s=>s.id),k:0};suonaBrano(0)},'pri')))}
+const inConcerto=s=>C&&C.lista[C.k]===s.id;
+function barraConcerto(){$('#conc')?.remove();if(!C)return;document.body.append(el('div',{id:'conc'},el('span',{textContent:`🎭 ${C.k+1}/${C.lista.length}`}),btn('⏮',()=>suonaBrano(C.k-1)),btn('⏭',()=>suonaBrano(C.k+1)),btn('✖',fineConcerto)))}
+function fineConcerto(){clearTimeout(C?.timer);C=null;barraConcerto()}
+async function suonaBrano(k){if(!C||k<0)return;clearTimeout(C.timer);if(k>=C.lista.length){fineConcerto();return toast('👏 Concerto terminato!')}C.k=k;const s=songs.find(x=>x.id===C.lista[k]);if(!s)return suonaBrano(k+1);
+ if(X)xStop();if($('#reader').classList.contains('on'))$('#back').onclick();if($('#xml').classList.contains('on')){X=null;$('#xml').classList.remove('on');$('#xBox').replaceChildren()}barraConcerto();
+ if(!s.xml)return openSong(s);if(s.orig&&s.sez)await loadSection(s,0);await openXml(s);if(inConcerto(s)&&X?.s===s&&X.steps){seek(0);xStart()}}
+const apriSenzaConcerto=openXml;openXml=async s=>{await apriSenzaConcerto(s);const me=X;if(me?.s!==s||!inConcerto(s))return;me.noLoop=true;const fine=me.onEnd;me.onEnd=()=>{if(s.orig&&(s.sez||0)+1<origDi(s).sez.length)return fine();if(!inConcerto(s))return;const p=songs.find(x=>x.id===C.lista[C.k+1]);toast(p?'Tra poco: '+p.name:'👏 Concerto terminato!');C.timer=setTimeout(()=>suonaBrano(C.k+1),4000)}};
+for(const id of['#back','#xBack'])$(id).addEventListener('click',fineConcerto);
+const cartellaSenzaScaletta=cartella;cartella=f=>{cartellaSenzaScaletta(f);$('#sbody .list').prepend(btn('🎭 Scaletta concerto',()=>scaletta(f),'pri'))};

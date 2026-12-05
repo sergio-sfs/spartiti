@@ -9,7 +9,15 @@ async function vaiParte(k,suona){const s=X?.s;if(!s?.orig||k<0||k>=origDi(s).sez
 const openSenzaParti=openXml;
 openXml=async s=>{const o=s.orig&&origDi(s),riga=$('#xSecRow');riga.hidden=!o;$('#xSpeed').max=o?400:220;
  if(o){$('#xSez').replaceChildren(...o.sez.map(([a,b],k)=>el('option',{value:k,textContent:`Parte ${k+1} di ${o.sez.length} · batt. ${a}-${b}`})));$('#xSez').value=s.sez||0;s.base=o.sez[s.sez||0][0]-1}
- await openSenzaParti(s);if(o&&X?.s===s)X.onEnd=()=>vaiParte((s.sez||0)+1,true)};
+ await openSenzaParti(s);if(!o||X?.s!==s)return;const me=X;me.onEnd=()=>{if((s.sez||0)+1<o.sez.length)vaiParte((s.sez||0)+1,true)};
+ me.cont=(sec,i,to)=>{if(sec.preparando||sec.dopo||sec.errore||sec.k+1>=o.sez.length)return;let resto=0;for(let j=i;j<to;j++)resto+=sec.steps[j].d*240/sec.v;if(resto>14)return;sec.preparando=sec.fretta=true;setTimeout(()=>prepara(me,o,sec),60)};
+ me.mostra=sec=>{const s=me.s;sec.host.className='';sec.host.style.cssText='position:relative';$('#xBox').replaceChildren(sec.host);$('#xBox').scrollTop=0;Object.assign(me,{osmd:sec.osmd,steps:sec.steps,at:0,sys:null,sec});
+  (s.noteSez??={})[s.sez||0]=s.barNotes||{};s.barNotes=s.noteSez[sec.k]||{};s.sez=sec.k;s.base=o.sez[sec.k][0]-1;s.speed=sec.v;s.range=null;$('#xSpeed').value=sec.v;$('#xBpm').textContent=sec.v;$('#xSez').value=sec.k;db('files','readwrite',x=>x.put([sec.blob],s.id));save(s);paintBars()}};
+async function prepara(me,o,sec){const k=sec.k+1,box=$('#xBox'),host=el('div',{className:'prehost',style:`position:absolute;left:-99999px;top:0;width:${box.clientWidth}px`});
+ try{const blob=await origBlob(o.id,k);if(X!==me||!me.playing)return;$('#xml').append(host);const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(host,{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:true,followCursor:false,autoBeam:false});await osmd.load(await readXml(blob));osmd.EngravingRules.AlwaysSetPreferredSkyBottomLineBackendAutomatically=false;osmd.EngravingRules.PreferredSkyBottomLineBatchCalculatorBackend=0;
+  osmd.Sheet.Instruments.forEach((x,p)=>x.Visible=!me.s.only||p===me.s.part);osmd.zoom=me.s.zoom;osmd.render();osmd.cursor.show();const steps=timeline(osmd);osmd.cursor.reset();if(X!==me||!me.playing)return host.remove();sec.dopo={k,v:Math.round(sec.v/o.sez[sec.k][2]*o.sez[k][2]),steps,osmd,host,blob}}
+ catch(e){console.error(e);host.remove();sec.errore=true}finally{sec.preparando=false}}
+const fermaPrima=xStop;xStop=()=>{fermaPrima();document.querySelectorAll('.prehost').forEach(e=>e.remove())};
 $('#xSez').onchange=e=>vaiParte(+e.target.value);$('#xPrev').onclick=()=>vaiParte((X?.s.sez||0)-1);$('#xNext').onclick=()=>vaiParte((X?.s.sez||0)+1);
 const playScritto=play;play=(t,n,dur)=>playScritto(t,X.s.orig?{...n,h:n.h+(origDi(X.s).trans[n.part]||0)}:n,dur);
 async function seedOrig(force){if(!force&&store.get('seededO',0))return;const have=new Set((await db('songs','readonly',o=>o.getAll())).map(s=>s.builtin));let manca=0;

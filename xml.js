@@ -24,7 +24,7 @@ function span(){const{steps,s}=X,all=[0,steps.length];if(!s.loop||!s.range)retur
 function setLoop(on,range){const s=X.s;s.loop=on;s.range=range;loopBtn();save(s);close();if(range){seek(span()[0]);$('#xBar').textContent='batt. '+range[0]}toast(on?range?`Ripeto le battute ${range[0]}-${range[1]}: premi ▶`:'Ripeto tutto lo spartito':'Ripetizione disattivata')}
 $('#xLoop').onclick=()=>{if(!X?.steps?.length)return;xStop();const s=X.s,bars=X.steps.at(-1).bar+1,now=(X.steps[X.at]?.bar||0)+1,clamp=v=>Math.max(1,Math.min(bars,Math.round(v)||1));let[a,b]=s.range||[now,Math.min(bars,now+3)];
  sheet('🔁 Ripetizione',crow(btn('🔁 Tutto lo spartito',()=>setLoop(true,null),'opt'+(s.loop&&!s.range?' on':'')),btn('✖ Spenta',()=>setLoop(false,null),'opt'+(s.loop?'':' on'))),el('p',{textContent:`Oppure solo alcune battute (1-${bars}):`}),row(field('Dalla battuta',a,v=>a=v),field('Alla battuta',b,v=>b=v)),crow(btn('🔂 Ripeti queste battute',()=>{const x=clamp(a),y=clamp(b);setLoop(true,[Math.min(x,y),Math.max(x,y)])},'pri')))};
-function timeline(){const c=X.osmd.cursor,steps=[],ins=X.osmd.Sheet.Instruments;c.reset();let guard=0;
+function timeline(o=X.osmd){const c=o.cursor,steps=[],ins=o.Sheet.Instruments;c.reset();let guard=0;
  while(!c.iterator.EndReached&&guard++<20000){const it=c.iterator,notes=[];for(const v of it.CurrentVoiceEntries||[])for(const n of v.Notes){if(n.isRest()||(n.NoteTie&&n.NoteTie.StartNote!==n))continue;const part=ins.indexOf(n.ParentStaffEntry.ParentStaff.ParentInstrument);let len=n.Length.RealValue;if(n.NoteTie)len=n.NoteTie.Notes.reduce((a,x)=>a+x.Length.RealValue,0);notes.push({part,len,h:n.halfTone})}
   steps.push({t:(it.currentEnrolledTimestamp||it.CurrentEnrolledTimestamp||it.currentTimeStamp).RealValue,bar:it.CurrentMeasureIndex,notes,len:Math.max(0,...(it.CurrentVoiceEntries||[]).flatMap(v=>v.Notes.map(n=>n.Length.RealValue)))});c.next()}
  steps.forEach((p,i)=>p.d=i+1<steps.length?Math.max(0,steps[i+1].t-p.t):p.len);return steps}
@@ -45,12 +45,16 @@ function follow(){lights();const e=X.osmd.cursor.cursorElement,box=$('#xBox');if
  let dy=null;if(r.height<b.height-30){if(r.top<b.top+5||r.bottom>b.bottom-15)dy=r.top-b.top-24}
  else{const m=box.querySelector('.lit[fill="#ff9100"]')?.getBoundingClientRect();dy=m&&m.bottom-r.top>b.height-30?m.top-b.top-b.height*.4:r.top-b.top-12}
  if(dy!=null)box.scrollBy({top:dy,behavior:'smooth'})}
-function xStart(){const me=X;if(!me?.steps?.length)return;me.sys=null;audio();const[from,to]=span();if(me.at<from||me.at>=to-1)seek(from);me.playing=true;$('#xPlay').textContent='■';keepAwake();const whole=()=>240/me.s.speed;
- let i=me.at,next=ac.currentTime+.2;for(let k=0;k<4;k++)click(next+k*whole()/4,k?1:2);next+=whole();
- const tick=()=>{while(me.playing&&i<to&&next<ac.currentTime+.15){const p=me.steps[i],idx=i;for(const n of p.notes)play(next,n,n.len*whole());
-   if(me.s.click){for(let q=Math.ceil(p.t*4-1e-6);q<(p.t+p.d)*4-1e-6;q++)click(next+(q/4-p.t)*whole(),0)}
-   me.timers.push(setTimeout(()=>{if(!me.playing)return;if(idx>me.at){me.osmd.cursor.next();me.at=idx}follow();$('#xBar').textContent='batt. '+(p.bar+1+(me.s.base||0))},Math.max(0,(next-ac.currentTime)*1000)));next+=p.d*whole();i++}
-  if(me.playing&&i>=to&&ac.currentTime>next){xStop();if(me.s.loop){seek(from);xStart()}else me.onEnd?.()}};
+/* sec = parte che si sta programmando; nelle partiture divise la successiva (sec.dopo) è preparata in anticipo e attaccata senza pause */
+function xStart(){const me=X;if(!me?.steps?.length)return;me.sys=null;audio();let[from,to]=span();if(me.at<from||me.at>=to-1)seek(from);me.playing=true;$('#xPlay').textContent='■';keepAwake();
+ let sec={k:me.s.sez||0,v:me.s.speed,steps:me.steps},i=me.at,next=ac.currentTime+.2;me.sec=sec;const whole=()=>240/sec.v;for(let k=0;k<4;k++)click(next+k*whole()/4,k?1:2);next+=whole();
+ const tick=()=>{if(!me.prova&&(!me.s.loop||me.noLoop))me.cont?.(sec,i,to);
+  while(me.playing&&i<to&&next<ac.currentTime+(sec.fretta?60:.15)){const p=sec.steps[i],idx=i,mia=sec;if(me.prova)me.prova.passo(p,next,p.d*whole());else for(const n of p.notes)play(next,n,n.len*whole());
+   if(me.prova?me.prova.click:me.s.click){for(let q=Math.ceil(p.t*4-1e-6);q<(p.t+p.d)*4-1e-6;q++)click(next+(q/4-p.t)*whole(),0)}
+   me.timers.push(setTimeout(()=>{if(!me.playing)return;if(mia!==me.sec)me.mostra(mia);while(me.at<idx){me.osmd.cursor.next();me.at++}follow();$('#xBar').textContent='batt. '+(p.bar+1+(me.s.base||0))},Math.max(0,(next-ac.currentTime)*1000)));next+=p.d*whole();i++}
+  if(!me.playing||i<to)return;
+  if(sec.dopo){sec=sec.dopo;i=0;to=sec.steps.length;next=Math.max(next,ac.currentTime+.1)}
+  else if(!sec.preparando&&ac.currentTime>next){xStop();if(me.prova)return;if(me.s.loop&&!me.noLoop){seek(from);xStart()}else me.onEnd?.()}};
  me.iv=setInterval(tick,25);tick()}
 const xs=()=>X?.osmd;
 $('#xPlay').onclick=()=>xs()&&(X.playing?xStop():xStart());
