@@ -1,5 +1,5 @@
 'use strict';
-const APP_V='1.5';
+const APP_V='1.6';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
@@ -11,7 +11,7 @@ async function db(s,m,f){const d=await dbp;return new Promise((ok,ko)=>{const t=
 const save=s=>db('songs','readwrite',o=>o.put(s));
 /* sheet */
 function sheet(title,...nodes){const b=$('#sbody');b.replaceChildren(el('div',{className:'sh'},el('h2',{textContent:title}),btn('✕',close)),...nodes);$('#sheet').classList.add('on')}
-function close(){$('#sheet').classList.remove('on');if(mic.on)micStop();trUI=null}
+function close(){if(typeof rec!=='undefined')rec++;$('#sheet').classList.remove('on');if(mic.on)micStop();trUI=null}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
 const row=(...k)=>el('div',{className:'row'},...k),crow=(...k)=>el('div',{className:'row c'},...k);
 const field=(label,value,fn,type='number')=>el('label',{},label,el('input',{type,value,onchange:e=>fn(type==='number'?+e.target.value:e.target.value)}));
@@ -139,7 +139,7 @@ $('#bTr').onclick=$('#navP').onclick=trainer;
 const R=(name,sub,beats,s)=>({name,sub,beats,notes:s.split(' '),bars:1});
 const RUDS=[R('Colpi singoli',4,2,'>R L R L >R L R L'),R('Colpi doppi',4,2,'>R R L L >R R L L'),R('Paradiddle singolo',4,2,'>R L R R >L R L L'),R('Paradiddle doppio',6,2,'>R L R L R R >L R L R L L'),R('Paradiddle-diddle',6,2,'>R L R R L L >R L R R L L'),R('Rullo a 5 (in doppi)',4,2,'R R L L >R - - -'),R('Colpi singoli in terzine',3,2,'>R L R >L R L'),R('Sei colpi',6,2,'>R L L R R >L >R L L R R >L'),R('Flam',2,2,'>lR >rL >lR >rL'),R('Flam tap',4,2,'>lR R >rL L >lR R >rL L'),R('Flam accent',3,2,'>lR L R >rL R L'),R('Drag',2,2,'llR rrL llR rrL')];
 function notation(r){const W=520,n=r.notes.length,dx=(W-30)/n;let s='';r.notes.forEach((v,i)=>{const x=22+i*dx;if(v==='-'){s+=`<text x="${x}" y="46" font-size="18">𝄾</text>`;return}const g=v.match(/^>?([rl]*)/)[1].length;for(let k=0;k<g;k++)s+=`<ellipse cx="${x-9-k*7}" cy="45" rx="3" ry="2.4"/><path d="M${x-6.4-k*7} 45V32" stroke="currentColor"/>`;
-  s+=`<ellipse cx="${x}" cy="45" rx="5.5" ry="4" transform="rotate(-20 ${x} 45)"/><path d="M${x+5} 44V20" stroke="currentColor" stroke-width="1.5"/><text x="${x}" y="68" text-anchor="middle" font-weight="bold">${v.slice(-1)}</text>`;if(v.includes('>'))s+=`<text x="${x}" y="13" text-anchor="middle" font-weight="bold">&gt;</text>`});
+  s+=`<ellipse cx="${x}" cy="45" rx="5.5" ry="4" transform="rotate(-20 ${x} 45)"/><path d="M${x+5} 44V20" stroke="currentColor" stroke-width="1.6"/><text x="${x}" y="68" text-anchor="middle" font-weight="bold">${v.slice(-1)}</text>`;if(v.includes('>'))s+=`<text x="${x}" y="13" text-anchor="middle" font-weight="bold">&gt;</text>`});
  for(let i=0;i<n;i+=r.sub){const e=Math.min(i+r.sub,n)-1;let last=e;while(r.notes[last]==='-')last--;if(last>i)for(let k=0;k<(r.sub>=4?2:1);k++)s+=`<rect x="${27+i*dx}" y="${20+k*6}" width="${(last-i)*dx}" height="3.5"/>`;if(r.sub===3||r.sub===6)s+=`<text x="${27+(i+e)/2*dx}" y="12" font-size="11" font-style="italic">${r.sub}</text>`}
  return`<svg viewBox="0 0 ${W} 74" fill="currentColor">${s}</svg>`}
 $('#ruds').append(...RUDS.map(r=>{const d=el('div',{className:'rud',onclick:()=>{stop();M.rud=r;$$('.rud').forEach(x=>x.classList.toggle('sel',x===d));metro()}},el('b',{textContent:r.name}));d.insertAdjacentHTML('beforeend',notation(r));return d}));
@@ -185,6 +185,8 @@ const GUIDA=[
 ['🎯 Precisione',['Usa le cuffie, meglio con filo, così il microfono non sente il click.','Premi «Avvia», consenti il microfono e suona un colpo per ogni click.','La prima volta suona almeno 8 colpi a tempo e premi «Calibra ritardo».','Se non rileva i colpi abbassa la Soglia; se rileva rumori alzala.','Verde: ottimo (meno di 20 ms). Giallo: discreto. Rosso: da migliorare.']],
 ['✋ Rudimenti e 📈 Diario',['Tocca un rudimento e premi «Avvia»: R = destra, L = sinistra, > = accento.','Il Diario conta il tempo con il metronomo acceso: oggi, ultimi 7 giorni, giorni di fila.','Imposta l’obiettivo giornaliero: la barra diventa verde quando lo raggiungi.']],
 ['🎨 Colori e schermo',['Il pulsante 🎨 cambia sfondo, testo, evidenze e colore della carta, anche con temi pronti. «Automatico», predefinito, segue il sistema.','☀️ tiene lo schermo acceso mentre l’app è in primo piano; 💤 consente lo spegnimento. Se con ☀️ si spegne, aggiorna il dispositivo o imposta il blocco automatico su «Mai».','Il risparmio energetico può impedire di tenerlo acceso.']],
+['🌐 Spartiti gratis',['Scrivi titolo, autore o strumento e scegli il sito.','Scarica il PDF, torna nell’app e premi «Importa». Serve internet.']],
+['🎙 Ascolta e trascrivi',['Imposta bpm, tempo, griglia e numero di battute, premi «Registra» e suona dopo il conteggio. Meglio con le cuffie.','Da file audio: indica i bpm esatti; la prima battuta parte dal primo colpo.','Trascrive il ritmo di un solo strumento. Non ricava melodie, accordi o le singole parti di una canzone.','Controlla il risultato e salvalo in libreria. R/L è un suggerimento alternato.']],
 ['💾 Backup e aggiornamenti',['Spartiti e note restano solo sul dispositivo. In Diario usa «Esporta tutto» per salvarli.','«Ripristina» ricarica un backup, anche su un altro dispositivo.','L’app si aggiorna da sola quando c’è internet; la versione è in alto.']],
 ['🛠 Problemi',['Nessun suono: alza il volume e controlla il silenzioso.','Microfono assente: consentilo nelle impostazioni del browser o del dispositivo.','Versione vecchia: chiudi del tutto l’app e riaprila con internet attivo.']]];
 $('#help').onclick=()=>sheet('❓ Guida · v'+APP_V,...GUIDA.map(([t,l],i)=>el('details',{open:i===0},el('summary',{textContent:t}),el('ul',{},...l.map(x=>el('li',{textContent:x}))))));
@@ -192,6 +194,6 @@ $('#help').onclick=()=>sheet('❓ Guida · v'+APP_V,...GUIDA.map(([t,l],i)=>el('
 let newV=null;
 const idle=()=>!cur&&!running&&!mic.on&&!$('#sheet').classList.contains('on');
 async function applyUpdate(){if(!newV||!idle())return;try{if(sessionStorage.getItem('bk_up')===newV)return;
- await Promise.all(['./','index.html','app.css','app.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
+ await Promise.all(['./','index.html','app.css','app.js','extra.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
 async function checkUpdate(){try{const{v}=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(v!==APP_V){newV=v;applyUpdate()}}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{checkUpdate();applyUpdate()},60000);checkUpdate();

@@ -5,9 +5,10 @@
 <meta name="theme-color" content="#0e0f13"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
 <title>Bacchette</title><link rel="stylesheet" href="app.css"></head><body>
 <main id="lib" class="view on">
- <header><h1>🥁 Bacchette</h1><span><button class="scr" aria-label="Schermo sempre acceso">☀️</button> <button id="theme" aria-label="Colori">🎨</button> <button id="help" aria-label="Guida">❓</button> <span class="ver">v1.5</span></span></header>
+ <header><h1>🥁 Bacchette</h1><span><button class="scr" aria-label="Schermo sempre acceso">☀️</button> <button id="theme" aria-label="Colori">🎨</button> <button id="help" aria-label="Guida">❓</button> <span class="ver">v1.6</span></span></header>
  <section id="t-lib" class="tab on">
   <div class="row"><input id="q" type="search" placeholder="Cerca brano o cartella"><label class="btn pri">＋ Importa<input id="file" type="file" accept="application/pdf,image/*" multiple hidden></label></div>
+  <div class="row"><button id="bFind" style="flex:1">🌐 Spartiti gratis</button><button id="bListen" style="flex:1">🎙 Ascolta e trascrivi</button></div>
   <div id="chips" class="chips"></div><div id="grid" class="grid"></div>
  </section>
  <section id="t-rud" class="tab"><p class="hint">Tocca un rudimento per suonarlo col metronomo. R = destra, L = sinistra, &gt; = accento, piccole = acciaccature.</p><div id="ruds"></div></section>
@@ -19,11 +20,11 @@
 </main>
 <div id="reader" class="view">
  <div id="stage"><div id="pages"></div></div>
- <div id="top" class="bar"><button id="back">‹</button><span id="title"></span><span id="pn"></span><span class="ver">v1.5</span><button class="scr" aria-label="Schermo sempre acceso">☀️</button><button id="bNight" title="Notte">🌙</button><button id="bFit" title="Adatta">⤢</button></div>
+ <div id="top" class="bar"><button id="back">‹</button><span id="title"></span><span id="pn"></span><span class="ver">v1.6</span><button class="scr" aria-label="Schermo sempre acceso">☀️</button><button id="bNight" title="Notte">🌙</button><button id="bFit" title="Adatta">⤢</button></div>
  <div id="bottom" class="bar"><button id="bPen">✏️<small>Note</small></button><button id="bJump">🔖<small>Salti</small></button><button id="bPlay" class="big">▶</button><button id="bMet">⏱<small id="bpmS">100</small></button><button id="bAuto">📄<small>Auto</small></button><button id="bTr">🎯<small>Precis.</small></button></div>
  <div id="tools" class="bar"></div>
 </div>
 <div id="beat"></div><div id="dots"></div>
 <div id="sheet"><div id="sbody"></div></div>
 <input id="dummy" hidden>
-<script src="pdf.min.js"></script><script src="app.js"></script></body></html>
+<script src="pdf.min.js"></script><script src="app.js"></script><script src="extra.js"></script></body></html>
