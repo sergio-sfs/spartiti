@@ -17,7 +17,9 @@ async function openXml(s){stop();const view=$('#xml');view.classList.add('on');$
   $('#xPart').replaceChildren(...me.names.map((n,k)=>el('option',{value:k,textContent:n})));$('#xPart').value=s.part;xDraw()}
  catch(e){console.error(e);$('#xBox').replaceChildren(el('p',{textContent:'Spartito non leggibile. Serve un file MusicXML (.musicxml, .mxl).',style:'color:#000;padding:20px'}))}}
 function xDraw(){const{osmd,s}=X;xStop();osmd.Sheet.Instruments.forEach((i,k)=>i.Visible=!s.only||k===s.part);osmd.zoom=s.zoom;osmd.render();osmd.cursor.show();X.steps=timeline();osmd.cursor.reset();X.at=0;
- $('#xOnly').textContent=s.only?'👤 Solo parte':s.bal?'⚖️ Pari':'👥 In risalto';$('#xBpm').textContent=s.speed;$('#xSpeed').value=s.speed;save(s)}
+ $('#xOnly').textContent=s.only?'👤 Solo parte':s.bal?'⚖️ Pari':'👥 Risalto';$('#xBpm').textContent=s.speed;$('#xSpeed').value=s.speed;loopBtn();save(s)}
+const loopBtn=()=>{const b=$('#xLoop');b.classList.toggle('pri',!!X.s.loop);b.setAttribute('aria-pressed',!!X.s.loop)};
+$('#xLoop').onclick=()=>{if(!X?.osmd)return;X.s.loop=!X.s.loop;loopBtn();save(X.s);toast(X.s.loop?'Ripetizione attiva':'Ripetizione disattivata')};
 function timeline(){const c=X.osmd.cursor,steps=[],ins=X.osmd.Sheet.Instruments;c.reset();let guard=0;
  while(!c.iterator.EndReached&&guard++<20000){const it=c.iterator,notes=[];for(const v of it.CurrentVoiceEntries||[])for(const n of v.Notes){if(n.isRest()||(n.NoteTie&&n.NoteTie.StartNote!==n))continue;const part=ins.indexOf(n.ParentStaffEntry.ParentStaff.ParentInstrument);let len=n.Length.RealValue;if(n.NoteTie)len=n.NoteTie.Notes.reduce((a,x)=>a+x.Length.RealValue,0);notes.push({part,len,h:n.halfTone})}
   steps.push({t:(it.currentEnrolledTimestamp||it.CurrentEnrolledTimestamp||it.currentTimeStamp).RealValue,bar:it.CurrentMeasureIndex,notes,len:Math.max(0,...(it.CurrentVoiceEntries||[]).flatMap(v=>v.Notes.map(n=>n.Length.RealValue)))});c.next()}
@@ -44,7 +46,7 @@ $('#xOnly').onclick=()=>{if(!xs())return;const s=X.s;if(s.only){s.only=false;s.b
 $('#xSpeed').oninput=e=>{if(!xs())return;const was=X.playing;xStop();X.s.speed=+e.target.value;$('#xBpm').textContent=X.s.speed;save(X.s);if(was)xStart()};
 const zoom=d=>{if(!xs())return;X.s.zoom=Math.max(.4,Math.min(1.8,X.s.zoom+d));xDraw()};$('#xIn').onclick=()=>zoom(.15);$('#xOut').onclick=()=>zoom(-.15);
 $('#xOpt').onclick=()=>{if(!xs())return;xStop();const s=X.s,bars=X.steps.at(-1)?.bar+1||1,t=(label,k)=>btn(label,function(){s[k]=!s[k];this.classList.toggle('on',s[k]);save(s)},'opt'+(s[k]?' on':''));
- sheet('⚙️ Opzioni',row(pick('Suono della mia parte',[['','Automatico'],['tone','Nota'],...INST.filter(i=>i[0]!=='kit').map(i=>[i[0],instName(i[0])])],s.timbre||'',v=>{s.timbre=v;save(s)})),row(t('⏱ Click','click'),t('🔁 Ripeti','loop'),t('🔇 Altri muti (vista Tutti)','mute')),
+ sheet('⚙️ Opzioni',row(pick('Suono della mia parte',[['','Automatico'],['tone','Nota'],...INST.filter(i=>i[0]!=='kit').map(i=>[i[0],instName(i[0])])],s.timbre||'',v=>{s.timbre=v;save(s)})),row(t('⏱ Click','click'),t('🔇 Altri muti (vista Tutti)','mute')),
  row(field(`Parti dalla battuta (1-${bars})`,(X.steps[X.at]?.bar||0)+1,v=>{const i=X.steps.findIndex(p=>p.bar>=v-1);seek(Math.max(0,i));$('#xBar').textContent='batt. '+v})))};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)xStop()});
 async function demo(){const note=(step,oct,dur,type,x='')=>`<note>${x||`<pitch><step>${step}</step><octave>${oct}</octave></pitch>`}<duration>${dur}</duration><type>${type}</type></note>`,rest='<note><rest/><duration>2</duration><type>quarter</type></note>';
