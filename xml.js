@@ -16,7 +16,7 @@ async function openXml(s){stop();const view=$('#xml');view.classList.add('on');$
   s.speed??=Math.round(osmd.Sheet.DefaultStartTempoInBpm||100);s.zoom??=.7;s.only??=true;
   $('#xPart').replaceChildren(...me.names.map((n,k)=>el('option',{value:k,textContent:n})));$('#xPart').value=s.part;xDraw()}
  catch(e){console.error(e);$('#xBox').replaceChildren(el('p',{textContent:'Spartito non leggibile. Serve un file MusicXML (.musicxml, .mxl).',style:'color:#000;padding:20px'}))}}
-function xDraw(){const{osmd,s}=X;xStop();osmd.Sheet.Instruments.forEach((i,k)=>i.Visible=!s.only||k===s.part);osmd.zoom=s.zoom;osmd.render();osmd.cursor.show();X.steps=timeline();osmd.cursor.reset();X.at=0;
+function xDraw(){const{osmd,s}=X;xStop();osmd.Sheet.Instruments.forEach((i,k)=>i.Visible=!s.only||k===s.part);osmd.zoom=s.zoom;osmd.render();osmd.cursor.show();X.steps=timeline();osmd.cursor.reset();X.at=0;$('#xBar').textContent='';lights();
  $('#xOnly').textContent=s.only?'👤 Solo parte':s.bal?'⚖️ Pari':'👥 Risalto';$('#xBpm').textContent=s.speed;$('#xSpeed').value=s.speed;loopBtn();save(s)}
 const loopBtn=()=>{const b=$('#xLoop'),s=X.s;b.classList.toggle('pri',!!s.loop);b.textContent=s.loop&&s.range?'🔂 '+s.range.join('-'):'🔁';b.setAttribute('aria-pressed',!!s.loop)};
 /* passi da suonare: tutto lo spartito oppure solo le battute scelte */
@@ -34,7 +34,11 @@ function playBase(t,n,dur){const mine=n.part===X.s.part,v=X.s.bal?.5:mine?.8:.18
 let play=playBase;
 function xStop(){if(!X)return;X.playing=false;clearInterval(X.iv);X.timers.forEach(clearTimeout);X.timers=[];$('#xPlay').textContent='▶'}
 function seek(i){const c=X.osmd.cursor;c.reset();for(let k=0;k<i;k++)c.next();X.at=i;follow()}
-function follow(){const e=X.osmd.cursor.cursorElement,box=$('#xBox');if(!e)return;const r=e.getBoundingClientRect(),b=box.getBoundingClientRect();if(r.top<b.top+10||r.bottom>b.bottom-40||r.left<b.left||r.right>b.right-20)box.scrollBy({top:r.top-b.top-b.height*.25,left:r.left-b.left-b.width*.2,behavior:'smooth'})}
+/* colora il rigo degli strumenti: giallo chi suona nella battuta, arancio lo strumento scelto */
+function lights(){const{osmd,s,steps}=X,svg=$('#xBox svg');if(!svg||!steps?.length)return;svg.querySelectorAll('.lit').forEach(e=>e.remove());const bar=steps[Math.min(X.at,steps.length-1)].bar,on=new Set(steps.filter(p=>p.bar===bar).flatMap(p=>p.notes.map(n=>n.part)));
+ for(const m of osmd.GraphicSheet.MeasureList[bar]||[]){const line=m?.ParentStaffLine;if(!line)continue;const k=osmd.Sheet.Instruments.indexOf(m.ParentStaff.ParentInstrument),mine=k===s.part;if(!mine&&(s.only||s.mute&&!s.bal||!on.has(k)))continue;
+  const p=line.PositionAndShape,r=document.createElementNS('http://www.w3.org/2000/svg','rect');for(const[a,v]of Object.entries({class:'lit',x:0,y:(p.AbsolutePosition.y-1.6)*10,width:(p.AbsolutePosition.x+p.Size.width)*10,height:72,rx:8,fill:mine?'#ff9100':'#ffd600','fill-opacity':mine?.42:.34}))r.setAttribute(a,v);svg.prepend(r)}}
+function follow(){lights();const e=X.osmd.cursor.cursorElement,box=$('#xBox');if(!e)return;const r=e.getBoundingClientRect(),b=box.getBoundingClientRect();if(r.top<b.top+10||r.bottom>b.bottom-40||r.left<b.left||r.right>b.right-20)box.scrollBy({top:r.top-b.top-b.height*.25,left:r.left-b.left-b.width*.2,behavior:'smooth'})}
 function xStart(){const me=X;if(!me?.steps?.length)return;audio();const[from,to]=span();if(me.at<from||me.at>=to-1)seek(from);me.playing=true;$('#xPlay').textContent='■';keepAwake();const whole=()=>240/me.s.speed;
  let i=me.at,next=ac.currentTime+.2;for(let k=0;k<4;k++)click(next+k*whole()/4,k?1:2);next+=whole();
  const tick=()=>{while(me.playing&&i<to&&next<ac.currentTime+.15){const p=me.steps[i],idx=i;for(const n of p.notes)play(next,n,n.len*whole());
