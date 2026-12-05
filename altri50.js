@@ -22,6 +22,6 @@ const ICONE={Vibrafono:'mal',Glockenspiel:'mal'};
 async function seed50(force){if(!force&&store.get('seeded6',0))return;const have=new Set((await db('songs','readonly',o=>o.getAll())).map(s=>s.builtin));
  for(const[dir,name,speed,beats,parts]of lista50()){if(have.has(name))continue;const s=await addXml(name,new Blob([toXml(parts,beats)],{type:'text/xml'}));Object.assign(s,{builtin:name,folder:dir,speed,part:0,only:true,inst:[ICONE[dir]||RITMI[dir][0]]});await save(s)}
  store.set('seeded6',1);await refresh()}
-addEventListener('DOMContentLoaded',()=>setTimeout(()=>seedAll().then(()=>seedPiano()).then(()=>seed50()).then(()=>seedOrch()).catch(console.error),0));
+addEventListener('DOMContentLoaded',()=>setTimeout(()=>seedAll().then(()=>seedPiano()).then(()=>seed50()).then(()=>seedOrch()).then(()=>seedOrig()).catch(console.error),0));
 const find50=$('#bFind').onclick;
-$('#bFind').onclick=()=>{find50();const b=[...$$('#sbody button')].find(x=>x.textContent.startsWith('📚'));b.onclick=async()=>{await seedAll(true);await seedPiano(true);await seed50(true);await seedOrch(true);close();folder='Tutti';draw()}};
+$('#bFind').onclick=()=>{find50();const b=[...$$('#sbody button')].find(x=>x.textContent.startsWith('📚'));b.onclick=async()=>{await seedAll(true);await seedPiano(true);await seed50(true);await seedOrch(true);await seedOrig(true);close();folder='Tutti';draw()}};

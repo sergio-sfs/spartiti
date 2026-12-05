@@ -10,7 +10,7 @@ async function readXml(blob){const b=new Uint8Array(await blob.arrayBuffer());if
 let guess=n=>[[/timp|pauk/i,'timp'],[/snare|rullante|caisse|tamburo|trommel/i,'sd'],[/bass ?drum|cassa|gran/i,'bd'],[/cym|piatt|becken/i,'cym'],[/xyl|silo|xilo|marim|vibra|glock/i,'mal'],[/triang/i,'tri'],[/tamb/i,'tamb'],[/wood|block/i,'wood'],[/conga|bongo/i,'conga'],[/tom/i,'tom'],[/drum|batter|percus/i,'sd']].find(([r])=>r.test(n))?.[1]||'tone';
 async function openXml(s){stop();const view=$('#xml');view.classList.add('on');$('#xTitle').textContent=s.name;$('#xBox').replaceChildren(el('p',{textContent:'Caricamento…',style:'color:#000;padding:20px'}));keepAwake();const me=X={s,playing:false,timers:[]};
  try{await loadScript('osmd.min.js');const data=await readXml((await db('files','readonly',o=>o.get(s.id)))[0]);if(X!==me)return;$('#xBox').replaceChildren();
-  const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay($('#xBox'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:true,followCursor:false,autoBeam:!!(s.builtin||s.demo)});await osmd.load(data);if(X!==me)return;me.osmd=osmd;osmd.EngravingRules.AlwaysSetPreferredSkyBottomLineBackendAutomatically=false;osmd.EngravingRules.PreferredSkyBottomLineBatchCalculatorBackend=0;
+  const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay($('#xBox'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:true,followCursor:false,autoBeam:!!(s.builtin&&!s.orig||s.demo)});await osmd.load(data);if(X!==me)return;me.osmd=osmd;osmd.EngravingRules.AlwaysSetPreferredSkyBottomLineBackendAutomatically=false;osmd.EngravingRules.PreferredSkyBottomLineBatchCalculatorBackend=0;
   const ins=osmd.Sheet.Instruments;me.names=ins.map((i,k)=>i.Name?.trim()||'Parte '+(k+1));
   if(s.part===undefined){const k=me.names.findIndex(n=>guess(n)!=='tone');s.part=Math.max(0,k)}
   s.speed??=Math.round(osmd.Sheet.DefaultStartTempoInBpm||100);s.zoom??=.7;s.only??=true;
@@ -49,8 +49,8 @@ function xStart(){const me=X;if(!me?.steps?.length)return;me.sys=null;audio();co
  let i=me.at,next=ac.currentTime+.2;for(let k=0;k<4;k++)click(next+k*whole()/4,k?1:2);next+=whole();
  const tick=()=>{while(me.playing&&i<to&&next<ac.currentTime+.15){const p=me.steps[i],idx=i;for(const n of p.notes)play(next,n,n.len*whole());
    if(me.s.click){for(let q=Math.ceil(p.t*4-1e-6);q<(p.t+p.d)*4-1e-6;q++)click(next+(q/4-p.t)*whole(),0)}
-   me.timers.push(setTimeout(()=>{if(!me.playing)return;if(idx>me.at){me.osmd.cursor.next();me.at=idx}follow();$('#xBar').textContent='batt. '+(p.bar+1)},Math.max(0,(next-ac.currentTime)*1000)));next+=p.d*whole();i++}
-  if(me.playing&&i>=to&&ac.currentTime>next){xStop();if(me.s.loop){seek(from);xStart()}}};
+   me.timers.push(setTimeout(()=>{if(!me.playing)return;if(idx>me.at){me.osmd.cursor.next();me.at=idx}follow();$('#xBar').textContent='batt. '+(p.bar+1+(me.s.base||0))},Math.max(0,(next-ac.currentTime)*1000)));next+=p.d*whole();i++}
+  if(me.playing&&i>=to&&ac.currentTime>next){xStop();if(me.s.loop){seek(from);xStart()}else me.onEnd?.()}};
  me.iv=setInterval(tick,25);tick()}
 const xs=()=>X?.osmd;
 $('#xPlay').onclick=()=>xs()&&(X.playing?xStop():xStart());
