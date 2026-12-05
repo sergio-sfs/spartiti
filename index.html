@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0e0f13"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
 <title>Bacchette</title><link rel="stylesheet" href="app.css"></head><body>
 <main id="lib" class="view on">
- <header><h1>🥁 Bacchette</h1><span><button class="scr" aria-label="Schermo sempre acceso">☀️</button> <button id="theme" aria-label="Colori">🎨</button> <button id="help" aria-label="Guida">❓</button> <span class="ver">v1.22</span></span></header>
+ <header><h1>🥁 Bacchette</h1><span><button class="scr" aria-label="Schermo sempre acceso">☀️</button> <button id="theme" aria-label="Colori">🎨</button> <button id="help" aria-label="Guida">❓</button> <span class="ver">v1.23</span></span></header>
  <section id="t-lib" class="tab on">
   <div class="row"><input id="q" type="search" placeholder="Cerca brano o cartella"><label class="btn pri">＋ Importa<input id="file" type="file" multiple hidden></label></div>
   <div class="row"><button id="bFind" style="flex:1">🌐 Spartiti gratis</button><button id="bListen" style="flex:1">🎙 Ascolta e trascrivi</button></div>
@@ -17,16 +17,17 @@
   <div id="bars"></div><div class="row"><label>Obiettivo giornaliero (min) <input id="goal" type="number" min="5" max="300"></label></div>
   <h3>Backup</h3><div class="row"><button id="exp">Esporta tutto</button><label class="btn">Ripristina<input id="imp" type="file" accept=".json" hidden></label></div>
   <p class="hint">Spartiti e note restano solo su questo dispositivo: fai un backup ogni tanto.</p></section>
- <nav><button data-t="t-lib" class="on">🎼<small>Spartiti</small></button><button data-t="t-rud">✋<small>Rudimenti</small></button><button id="navM">⏱<small>Metronomo</small></button><button id="navP">🎯<small>Precisione</small></button><button data-t="t-log">📈<small>Diario</small></button></nav>
+ <section id="t-sch" class="tab"><h3>🎓 Scuola di musica</h3><p class="hint">Impara a leggere e suonare: scegli una lezione, guarda l’esempio e ascoltalo.</p><div id="school"></div></section>
+ <nav><button data-t="t-lib" class="on">🎼<small>Spartiti</small></button><button data-t="t-sch">🎓<small>Scuola</small></button><button data-t="t-rud">✋<small>Rudimenti</small></button><button id="navM">⏱<small>Metronomo</small></button><button id="navP">🎯<small>Precisione</small></button><button data-t="t-log">📈<small>Diario</small></button></nav>
 </main>
 <div id="reader" class="view">
  <div id="stage"><div id="pages"></div></div>
- <div id="top" class="bar"><button id="back">‹</button><span id="title"></span><span id="pn"></span><button id="bFind2" aria-label="Cerca">🔍</button><span class="ver">v1.22</span><button class="scr" aria-label="Schermo sempre acceso">☀️</button><button id="bNight" title="Notte">🌙</button><button id="bFit" title="Adatta">⤢</button></div>
+ <div id="top" class="bar"><button id="back">‹</button><span id="title"></span><span id="pn"></span><button id="bFind2" aria-label="Cerca">🔍</button><span class="ver">v1.23</span><button class="scr" aria-label="Schermo sempre acceso">☀️</button><button id="bNight" title="Notte">🌙</button><button id="bFit" title="Adatta">⤢</button></div>
  <div id="bottom" class="bar"><button id="bPen">✏️<small>Note</small></button><button id="bJump">🔖<small>Salti</small></button><button id="bPlay" class="big">▶</button><button id="bMet">⏱<small id="bpmS">100</small></button><button id="bAuto">📍<small>Segno</small></button><button id="bSnd">🔊<small>Suono</small></button><button id="bTr">🎯<small>Precis.</small></button></div>
  <div id="tools" class="bar"></div>
 </div>
 <div id="xml" class="view">
- <div class="xbar"><button id="xBack">‹</button><span id="xTitle"></span><span id="xBar"></span><button id="xFind" aria-label="Cerca">🔍</button><span class="ver">v1.22</span><button class="scr">☀️</button></div>
+ <div class="xbar"><button id="xBack">‹</button><span id="xTitle"></span><span id="xBar"></span><button id="xFind" aria-label="Cerca">🔍</button><span class="ver">v1.23</span><button class="scr">☀️</button></div>
  <div class="xbar"><select id="xPart" aria-label="Strumento"></select><button id="xOnly">👤</button><button id="xOut">A−</button><button id="xIn">A+</button></div>
  <div id="xBox"></div>
  <div class="xbar bottom"><button id="xPlay" class="pri">▶</button><input id="xSpeed" type="range" min="30" max="220" aria-label="Velocità"><span>♩<b id="xBpm"></b></span><button id="xOpt">⚙️</button></div>
@@ -34,4 +35,4 @@
 <div id="beat"></div><div id="dots"></div>
 <div id="sheet"><div id="sbody"></div></div>
 <input id="dummy" hidden>
-<script src="pdf.min.js"></script><script src="app.js"></script><script src="extra.js"></script><script src="cursor.js"></script><script src="play.js"></script><script src="inst.js"></script><script src="xml.js"></script><script src="brani.js"></script><script src="note.js"></script><script src="groove.js"></script><script src="marimba.js"></script><script src="altri.js"></script><script src="piano.js"></script><script src="altri50.js"></script><script src="export.js"></script></body></html>
+<script src="pdf.min.js"></script><script src="app.js"></script><script src="extra.js"></script><script src="cursor.js"></script><script src="play.js"></script><script src="inst.js"></script><script src="xml.js"></script><script src="brani.js"></script><script src="note.js"></script><script src="groove.js"></script><script src="marimba.js"></script><script src="altri.js"></script><script src="piano.js"></script><script src="altri50.js"></script><script src="export.js"></script><script src="scuola.js"></script></body></html>
