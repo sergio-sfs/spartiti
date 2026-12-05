@@ -1,4 +1,5 @@
 'use strict';
+const APP_V='1.1';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
@@ -149,4 +150,12 @@ $('#exp').onclick=async()=>{const out=[];for(const s of songs){const f=await db(
 $('#imp').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());for(const{s,f}of j.songs){await db('files','readwrite',await Promise.all(f.map(async u=>(await fetch(u)).blob())).then(b=>o=>o.put(b,s.id)));await save(s)}store.set('log',{...j.log,...store.get('log',{})});drawLog();await refresh();sheet('Ripristino completato')}catch{sheet('File di backup non valido')}e.target.value=''};
 $$('nav button[data-t]').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.t));if(running&&M.rud)stop();drawLog()});
 syncBpm();drawLog();refresh();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+$$('.ver').forEach(e=>e.textContent='v'+APP_V);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+/* aggiornamento automatico: mai mentre si legge, si suona o c'è una finestra aperta */
+let newV=null;
+const idle=()=>!cur&&!running&&!mic.on&&!$('#sheet').classList.contains('on');
+async function applyUpdate(){if(!newV||!idle())return;try{if(sessionStorage.getItem('bk_up')===newV)return;
+ await Promise.all(['./','index.html','app.css','app.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
+async function checkUpdate(){try{const{v}=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(v!==APP_V){newV=v;applyUpdate()}}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{checkUpdate();applyUpdate()},60000);checkUpdate();
