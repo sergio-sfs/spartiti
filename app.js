@@ -1,5 +1,5 @@
 'use strict';
-const APP_V='1.10';
+const APP_V='1.11';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
@@ -23,7 +23,7 @@ function draw(){const fs=['Tutti','★',...new Set(songs.map(s=>s.folder).filter
  $('#chips').replaceChildren(...fs.map(f=>btn(f,()=>{folder=f;draw()},f===folder?'opt on':'')));
  const q=$('#q').value.toLowerCase(),l=songs.filter(s=>(folder==='Tutti'||(folder==='★'?s.fav:s.folder===folder||(s.inst||[]).some(i=>instName(i)===folder)))&&(s.name+' '+(s.folder||'')).toLowerCase().includes(q));
  $('#grid').replaceChildren(...l.map(s=>{const th=el('div',{className:'th',onclick:()=>openSong(s)});if(s.thumb)th.style.backgroundImage=`url(${s.thumb})`;
-  return el('div',{className:'card'},th,el('div',{className:'nm'},(s.fav?'★ ':'')+s.name,el('small',{textContent:[instIcons(s),s.folder||'—',s.n+' pag.'].filter(Boolean).join(' · ')})),btn('⋯',()=>songMenu(s),'more'))}));
+  return el('div',{className:'card'},th,el('div',{className:'nm'},(s.fav?'★ ':'')+s.name,el('small',{textContent:[instIcons(s),s.folder||'—',s.xml?'interattivo':s.n+' pag.'].filter(Boolean).join(' · ')})),btn('⋯',()=>songMenu(s),'more'))}));
  if(!l.length)$('#grid').append(el('div',{className:'empty',textContent:songs.length?'Nessun brano trovato.':'Libreria vuota. Premi «Importa» e scegli PDF o foto degli spartiti.'}))}
 function songMenu(s){const up=async()=>{await save(s);draw()};
  sheet(s.name,el('div',{className:'list'},btn(s.fav?'☆ Togli dai preferiti':'★ Preferito',async()=>{s.fav=!s.fav;await up();close()}),
@@ -35,12 +35,13 @@ async function openDoc(blobs){if(blobs[0].type==='application/pdf'){const d=awai
   return{n:d.numPages,async size(i){const v=(await d.getPage(i+1)).getViewport({scale:1});return[v.width,v.height]},async paint(i,c,w){const p=await d.getPage(i+1),v=p.getViewport({scale:w/p.getViewport({scale:1}).width});c.width=v.width;c.height=v.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await p.render({canvasContext:x,viewport:v}).promise},end:()=>d.destroy()}}
  const im=await Promise.all(blobs.map(loadImg));return{n:im.length,async size(i){return[im[i].naturalWidth,im[i].naturalHeight]},async paint(i,c,w){c.width=w;c.height=w*im[i].naturalHeight/im[i].naturalWidth;c.getContext('2d').drawImage(im[i],0,0,c.width,c.height)},end:()=>im.forEach(i=>URL.revokeObjectURL(i.src))}}
 async function addSong(name,blobs){const d=await openDoc(blobs),c=el('canvas');await d.paint(0,c,300);const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,n:d.n,thumb:c.toDataURL('image/jpeg',.7),ann:{},marks:[],bars:{},met:null,last:0};d.end();await db('files','readwrite',o=>o.put(blobs,s.id));await save(s);return s}
-$('#file').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;const imgs=f.filter(x=>x.type.startsWith('image/')),pdfs=f.filter(x=>x.type==='application/pdf');
- try{navigator.storage?.persist?.();for(const p of pdfs)await addSong(p.name.replace(/\.pdf$/i,''),[p]);if(imgs.length)await addSong(imgs[0].name.replace(/\.\w+$/,''),imgs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})))}catch(err){sheet('Importazione non riuscita',el('p',{textContent:err.message||String(err)}))}refresh()};
+$('#file').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;const imgs=f.filter(x=>x.type.startsWith('image/')),pdfs=f.filter(x=>x.type==='application/pdf'||/\.pdf$/i.test(x.name)),xmls=f.filter(isXml);
+ if(!imgs.length&&!pdfs.length&&!xmls.length)return sheet('Formato non supportato',el('p',{textContent:'Scegli PDF, foto o file MusicXML (.musicxml, .mxl).'}));
+ try{navigator.storage?.persist?.();for(const x of xmls)await addXml(x.name.replace(/\.\w+$/,''),x);for(const p of pdfs)await addSong(p.name.replace(/\.pdf$/i,''),[p.type?p:new Blob([p],{type:'application/pdf'})]);if(imgs.length)await addSong(imgs[0].name.replace(/\.\w+$/,''),imgs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})))}catch(err){sheet('Importazione non riuscita',el('p',{textContent:err.message||String(err)}))}refresh()};
 $('#q').oninput=draw;
 /* reader */
 let cur=null,doc=null,page=0,fit=store.get('fit','page'),token=0,shown=1,wake=null;
-async function openSong(s){try{const b=await db('files','readonly',o=>o.get(s.id));doc=await openDoc(b)}catch(e){return sheet('Impossibile aprire',el('p',{textContent:e.message}))}
+async function openSong(s){if(s.xml)return openXml(s);try{const b=await db('files','readonly',o=>o.get(s.id));doc=await openDoc(b)}catch(e){return sheet('Impossibile aprire',el('p',{textContent:e.message}))}
  cur=s;page=Math.min(s.last||0,doc.n-1);if(s.met)Object.assign(M,s.met);M.rud=null;$('#title').textContent=s.name;$('#reader').classList.add('on');$('#reader').classList.remove('clean','drawing');syncBpm();keepAwake();render()}
 async function render(){if(!cur)return;const t=++token,two=innerWidth>innerHeight&&innerWidth>700&&doc.n>1&&fit==='page';shown=two?2:1;const list=[page];if(two&&page+1<doc.n)list.push(page+1);
  const nodes=[];for(const i of list){const[w,h]=await doc.size(i);const k=fit!=='page'?innerWidth/w*(ZOOM[fit]||1):Math.min((innerWidth-(list.length-1)*4)/list.length/w,innerHeight/h);
@@ -195,13 +196,14 @@ const GUIDA=[
 ['🎙 Ascolta e trascrivi',['Imposta bpm, tempo, griglia e numero di battute, premi «Registra» e suona dopo il conteggio. Meglio con le cuffie.','Da file audio: indica i bpm esatti; la prima battuta parte dal primo colpo.','Trascrive il ritmo di un solo strumento. Non ricava melodie, accordi o le singole parti di una canzone.','Controlla il risultato e salvalo in libreria. R/L è un suggerimento alternato.']],
 ['🔊 Suono',['Ritmi trascritti: «Suona le note» riproduce il tamburo insieme al segnalino, alla velocità che vuoi.','Con PDF e foto abbina un file audio o registra l’esecuzione: puoi rallentare e ripetere.','L’audio abbinato non è sincronizzato col segnalino.','I ritmi trascritti prima della v1.9 vanno trascritti di nuovo per suonare le note.']],
 ['🥁 Strumenti',['Con ⋯ → Strumenti assegni gli strumenti a ogni parte e filtri la libreria.','Lo spartito non cambia: importa la parte di ogni strumento. Per i cambi nella stessa parte usa i timbri viola in ✏️ Note.','In 🔊 Suono scegli il timbro con cui sentire i ritmi trascritti (suoni sintetici).','🎹 Note di riferimento, in Rudimenti o in Suono, aiuta con timpani e tastiere.']],
+['🎼 Spartiti interattivi',['Importa un file MusicXML (.musicxml, .mxl). Prova subito: «Spartiti gratis» → «Prova l’esempio».','Scegli lo strumento in alto; 👤 mostra solo quella parte, 👥 tutta la partitura con la tua parte in evidenza nel volume.','▶ fa un conteggio, poi il cursore avanza e senti le note. Regola la velocità per studiare piano.','⚙️: timbro, click, ripetizione, battuta di partenza.','PDF e foto restano immagini: l’app non ne ricava le note. I suoni sono sintetici.']],
 ['💾 Backup e aggiornamenti',['Spartiti e note restano solo sul dispositivo. In Diario usa «Esporta tutto» per salvarli.','«Ripristina» ricarica un backup, anche su un altro dispositivo.','L’app si aggiorna da sola quando c’è internet; la versione è in alto.']],
 ['🛠 Problemi',['Nessun suono: alza il volume e controlla il silenzioso.','Microfono assente: consentilo nelle impostazioni del browser o del dispositivo.','Versione vecchia: chiudi del tutto l’app e riaprila con internet attivo.']]];
 $('#help').onclick=()=>sheet('❓ Guida · v'+APP_V,...GUIDA.map(([t,l],i)=>el('details',{open:i===0},el('summary',{textContent:t}),el('ul',{},...l.map(x=>el('li',{textContent:x}))))));
 /* aggiornamento automatico: mai mentre si legge, si suona o c'è una finestra aperta */
 let newV=null;
-const idle=()=>!cur&&!running&&!mic.on&&!$('#sheet').classList.contains('on');
+const idle=()=>!cur&&!X&&!running&&!mic.on&&!$('#sheet').classList.contains('on');
 async function applyUpdate(){if(!newV||!idle())return;try{if(sessionStorage.getItem('bk_up')===newV)return;
- await Promise.all(['./','index.html','app.css','app.js','extra.js','cursor.js','play.js','inst.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
+ await Promise.all(['./','index.html','app.css','app.js','extra.js','cursor.js','play.js','inst.js','xml.js','sw.js'].map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0})));sessionStorage.setItem('bk_up',newV);location.reload()}catch{}}
 async function checkUpdate(){try{const{v}=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(v!==APP_V){newV=v;applyUpdate()}}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});setInterval(()=>{checkUpdate();applyUpdate()},60000);checkUpdate();

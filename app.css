@@ -16,6 +16,7 @@ input[type=color]{width:64px;height:44px;padding:4px}.row.between{justify-conten
 #cur{position:absolute;z-index:1;pointer-events:none;background:color-mix(in srgb,var(--ac) 18%,transparent);border-radius:4px}#cur i{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:#e5232b;border-radius:2px;box-shadow:0 0 8px #e5232b}
 #mark{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 72px);z-index:4;display:flex;gap:6px;align-items:center;background:var(--bg);border:2px solid var(--ac);border-radius:14px;padding:6px 10px}#mark span{flex:1}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.keys button{min-height:62px;font-weight:700}
+#xml{z-index:4;background:var(--bg)}.xbar{display:flex;gap:6px;align-items:center;padding:4px 8px}.xbar:first-child{padding-top:calc(env(safe-area-inset-top) + 4px)}.xbar.bottom{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}#xTitle,#xPart,#xSpeed{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#xPlay{min-width:64px;font-size:20px}#xBox{flex:1;overflow:auto;background:#fff;position:relative}
 .empty{grid-column:1/-1;text-align:center;padding:50px 10px;color:var(--mu)}
 nav{position:absolute;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}
 nav button,#bottom button{flex:1;flex-direction:column;gap:0;border:0;background:none;padding:4px}small{font-size:11px}nav button.on{color:var(--ac)}
