@@ -3,7 +3,7 @@
 const AIUTI=[
 [/Accorda/,['Scegli misura e nota, poi dai un colpo al timpano e attendi un secondo.','La barra al centro e verde = intonato; segui «tendi» o «allenta».','«Auto» (nel menu delle note) riconosce la nota del timpano scelto.']],
 [/Opzioni/,['Volume: oltre 100% amplifica.','Suono della mia parte: «Automatico» usa lo strumento scelto in alto, oppure scegli un altro timbro.','Click: metronomo durante l’ascolto.','Altri muti: senti solo la tua parte; vale nella vista «Risalto».','Parti dalla battuta: punto di inizio.','PDF e stampa, Condividi, Suona e confronta (ti ascolta col microfono).']],
-[/Ripetizione/,['Ripeti tutto lo spartito o solo un gruppo di battute, per studiare un passaggio.','«Spenta» torna all’ascolto normale.']],
+[/Ripetizione/,['Ripeti tutto lo spartito o solo un gruppo di battute, per studiare un passaggio.','«Spenta» torna all’ascolto normale.','«Velocità che aumenta»: parti lento e sali a ogni gruppo di giri fino all’obiettivo.']],
 [/Volume/,['Regola il volume dell’app (oltre 100% amplifica) e premi «Prova».','Usa anche i tasti volume del dispositivo.']],
 [/Suono e confronta|Suona e confronta/,['Scegli prima in alto il tuo strumento.','Dopo 4 colpi di conteggio suoni seguendo il cursore. Con il click usa le cuffie.','Viene valutato il momento degli attacchi, non l’altezza delle note.']],
 [/Risultato/,['Voto e note prese a tempo; la media dice se anticipi o ritardi.','Battute verdi bene, arancio da migliorare, rosse da ripassare.','Se il voto non ti convince regola la soglia o premi «Calibra ritardo».']],
