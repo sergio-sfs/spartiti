@@ -19,7 +19,7 @@ function example({title,text,bars,clef='perc',beats=4,bpm=72}){let osmd,at=0,pla
  slider=el('input',{type:'range',min:30,max:160,value:speed,ariaLabel:'Velocità',style:'flex:1;min-width:0',oninput:e=>{speed=+e.target.value;num.textContent='♩'+speed},onchange:()=>playing&&start()}),
  box=el('div',{className:'ex'},el('b',{textContent:title}),el('p',{className:'hint',textContent:text||''}),host,row(go,slider,num));
  box.draw=()=>renderXml(host,toXml([['',clef,bars]],beats),{},.75).then(o=>osmd=o).catch(()=>host.textContent='Esempio non disponibile');return box}
-async function lesson(title,items){const nodes=items.map(i=>typeof i==='string'?el('p',{textContent:i}):i.bars?example(i):el('div',{className:'ex'},el('b',{textContent:i.title}),el('ul',{},...i.list.map(t=>el('li',{textContent:t})))));sheet(title,...nodes);for(const n of nodes){if(!n.isConnected)return;await n.draw?.()}}
+async function lesson(title,items){const nodes=items.map(i=>typeof i==='string'?el('p',{textContent:i}):i.bars?example(i):el('div',{className:'ex'},el('b',{textContent:i.title}),el('ul',{},...i.list.map(t=>el('li',{textContent:t})))));sheet(title,...(items.some(i=>i.bars)?[volRow()]:[]),...nodes);for(const n of nodes){if(!n.isConnected)return;await n.draw?.()}}
 const lyr=(bar,words)=>bar.split(' ').map((t,i)=>words[i]?t+':'+words[i]:t).join(' ');
 const count=(note,d,words)=>lyr(words.map(()=>note+':'+d).join(' '),words);
 const LEZIONI=[
@@ -57,4 +57,5 @@ async function blankPage(key,title){const clefs=CARTA[key][1],c=el('canvas',{wid
 async function paperSheet(key='perc',pages=1){const title='Carta pentagrammata',msg=el('p',{textContent:'Preparo il foglio…'}),sel=pick('Tipo',Object.entries(CARTA).map(([k,v])=>[k,v[0]]),key,v=>paperSheet(v,pages)),num=pick('Pagine',[1,2,5,10].map(n=>[n,n]),pages,v=>paperSheet(key,+v));
  sheet('📄 Pentagramma vuoto',crow(sel,num),msg);const c=await blankPage(key,title),j=await jpg(c),all=Array(pages).fill(j),file=new File([makePdf(all)],`Pentagramma ${key}.pdf`,{type:'application/pdf'});if(!msg.isConnected)return;msg.textContent='Foglio A4 pronto.';
  $('#sbody').append(crow(...shareBtn(file),download(file),btn('🖨 Stampa',()=>printPages(all))),el('img',{src:c.toDataURL('image/png'),style:'width:100%;border-radius:8px;border:1px solid var(--line)'}))}
+$('#vol').onclick=volSheet;
 $('#school').append(el('div',{className:'list'},...LEZIONI.map(([t,items])=>btn(t,()=>lesson(t,items))),btn('❓ Quiz: che nota è?',()=>quiz(false)),btn('📄 Pentagramma vuoto: PDF e stampa',()=>paperSheet())));

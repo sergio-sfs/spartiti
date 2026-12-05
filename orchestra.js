@@ -1,0 +1,54 @@
+'use strict';
+/* brani per orchestra di percussioni: melodie di pubblico dominio e composizioni originali */
+const ORCH='Orchestra di percussioni';
+const shift=(bars,k)=>bars.map(b=>b.replace(/([A-G]#?b?)(\d)/g,(m,n,o)=>n+(+o+k)));
+const ritmo=(n,...p)=>rep(p.map(grid),n);
+/* tiene solo le battute (da 1) negli intervalli indicati, le altre sono pause */
+const entra=(bars,...r)=>bars.map((b,i)=>r.some(([a,z])=>i+1>=a&&i+1<=z)?b:'r:w');
+const fine=(bars,last)=>[...bars,last];
+const HIT='>x:q r:q r:h';
+const ARM={C:['C4:e E4:e G4:e E4:e C4:e E4:e G4:e E4:e','E4:h G4:h','C3:q r:q C3:q r:q'],G:['B3:e D4:e G4:e D4:e B3:e D4:e G4:e D4:e','D4:h G4:h','G2:q r:q G2:q r:q'],F:['C4:e F4:e A4:e F4:e C4:e F4:e A4:e F4:e','F4:h A4:h','F2:q r:q F2:q r:q'],a:['A3:e C4:e E4:e C4:e A3:e C4:e E4:e C4:e','C4:h E4:h','A2:q r:q A2:q r:q']};
+const arm=(chords,i)=>[...chords].map(c=>ARM[c][i]);
+const P=(nome,chiave,bars,last)=>[nome,chiave,fine(bars,last)];
+/* arrangiamento di una melodia in quattro sezioni uguali (A) o diverse */
+function gala(sez,chords){const n=sez[0].length,mel4=sez.flat(),N=mel4.length,ch=chords.join(''),s=k=>[(k-1)*n+1,k*n];
+ return[P('Glockenspiel','treble',entra(shift(mel4,1),s(3),s(4)),'C6:w'),
+ P('Xilofono','treble',entra(shift(mel4,1),s(2),s(4)),'C5:w'),
+ P('Vibrafono','treble',mel4.map((b,i)=>i<n?b:i<n*3?arm(ch,1)[i]:b),'E4:w'),
+ P('Marimba','treble',entra(arm(ch,0),[3,N]),'C4:w'),
+ P('Timpani','bass',entra(arm(ch,2),[1,N]),'C3:w'),
+ P('Rullante','perc',entra(ritmo(N,'x...x.x.X...x.x.','x...x.x.X.x.xxxx'),s(2),s(4)),HIT),
+ P('Grancassa','perc',entra(ritmo(N,'X.......x.......'),[n+1,N]),HIT),
+ P('Piatti','perc',entra(ritmo(N,'X...............','................'),s(2),s(4)),HIT),
+ P('Triangolo','perc',entra(ritmo(N,'....x.......x...'),s(1),s(3),s(4)),HIT),
+ P('Tamburello','perc',entra(ritmo(N,'..x...x...x...x.'),s(3),s(4)),HIT),
+ P('Woodblock','perc',entra(ritmo(N,'x...x...x...x...'),s(2),s(3)),HIT),
+ P('Tom','perc',entra(ritmo(N,'................','................','................','........x.x.XXXX'),[1,N]),HIT)]}
+function inno(){const A=BRANI[0][3][0][2],B=mel('D D E C|D E:e F:e E C|D E:e F:e E D|C D G3:h|E E F G|G F E D|C C D E|D:q. C:e C:h');
+ return gala([A,A,B,A],['CGCGCGCC','CGCGCGCC','GCGGCGCC','CGCGCGCC'])}
+function jingle(){const J=BRANI[3][3][0][2];return gala([J.slice(0,4),J.slice(4,8),J.slice(8,12),J.slice(12,16)],['CCCC','CCGG','CCCC','FCGC'])}
+function carnevale(){const ch='aFCGaFCGaFCGaFCGaFCGaFCG',N=24,
+ riff=rep(['A4:e C5:e E5:e r:e E5:e D5:e C5:q','A4:e C5:e F5:e r:e F5:e E5:e C5:q','G4:e C5:e E5:e r:e G5:e E5:e C5:q','G4:e B4:e D5:e r:e D5:e C5:e B4:q'],N),
+ risp=rep(['r:h E5:e E5:e A5:q','r:h F5:e F5:e A5:q','r:h G5:e E5:e C5:q','D5:s E5:s F5:s G5:s A5:s B5:s C6:s D6:s D6:q r:q'],N);
+ return[P('Glockenspiel','treble',entra(shift(risp,0),[13,16],[21,24]),'A5:w'),
+ P('Xilofono','treble',entra(risp,[9,16],[21,24]),'A5:w'),
+ P('Vibrafono','treble',entra(arm(ch,1),[5,12],[17,24]),'C4:w'),
+ P('Marimba','treble',entra(riff,[1,16],[19,24]),'A4:w'),
+ P('Timpani','bass',entra(arm(ch,2),[9,24]),'A2:w'),
+ P('Rullante','perc',entra(ritmo(N,'....X..x.x..X...','....X..x.x..X.xx'),[9,16],[19,24]),HIT),
+ P('Grancassa','perc',entra(ritmo(N,'X..x....X..x....'),[5,24]),HIT),
+ P('Charleston','perc',entra(ritmo(N,'x.x.x.x.x.x.x.x.'),[5,16],[19,24]),HIT),
+ P('Congas','perc',entra(ritmo(N,'x.x.x.XXx.x.x.XX','..x...XX..x...XX'),[3,24]),HIT),
+ P('Woodblock','perc',entra(ritmo(N,'x..x..x...x.x...'),[1,24]),HIT),
+ P('Tamburello','perc',entra(ritmo(N,'X.xxX.xxX.xxX.xx'),[13,16],[19,24]),HIT),
+ P('Tom','perc',entra(ritmo(N,'................','................','................','x.xxx.x.XxxxXXXX'),[1,16],[17,24]),HIT),
+ P('Triangolo','perc',entra(ritmo(N,'x.xxx.xxx.xxx.xx'),[13,24]),HIT),
+ P('Piatti','perc',entra(ritmo(N,'X...............','................','................','................'),[9,24]),HIT)]}
+/* ogni due battute entra uno strumento nuovo */
+function crescendo(){const N=28,ch='CCaaFFGGCCaaFFGGCCaaFFGGCCGG',tema=rep(['E5:q G5:q C6:h','D6:e C6:e B5:e G5:e C6:h','E5:q A5:q C6:h','B5:e C6:e B5:e A5:e E5:h','F5:q A5:q C6:h','D6:e C6:e A5:e F5:e A5:h','G5:q B5:q D6:h','F6:e E6:e D6:e B5:e G5:h'],N),da=(k,bars)=>entra(bars,[k*2+1,N]);
+ const list=[['Rullante','perc',da(0,ritmo(N,'x...x.x.x...x.x.','x...x.x.xxxxx.x.')),HIT],['Grancassa','perc',da(1,ritmo(N,'X.......X.......')),HIT],['Woodblock','perc',da(2,ritmo(N,'..x...x...x...x.')),HIT],['Marimba','treble',da(3,shift(arm(ch,0),0)),'C4:w'],['Timpani','bass',da(4,arm(ch,2)),'C3:w'],['Triangolo','perc',da(5,ritmo(N,'....x.......x...')),HIT],['Vibrafono','treble',da(6,arm(ch,1)),'E4:w'],['Congas','perc',da(7,ritmo(N,'x.x.x.XXx.x.x.XX')),HIT],['Xilofono','treble',da(8,tema),'C6:w'],['Tamburello','perc',da(9,ritmo(N,'X.xxX.xxX.xxX.xx')),HIT],['Tom','perc',da(10,ritmo(N,'............x.x.','........XXXXXXXX')),HIT],['Glockenspiel','treble',da(11,tema),'C6:w'],['Piatti','perc',da(12,ritmo(N,'X...............','................')),HIT]];
+ return list.map(([n,c,b,l])=>P(n,c,b,l))}
+const lista7=()=>[['Orchestra: Crescendo (gli strumenti entrano uno alla volta)',96,crescendo()],['Orchestra: Carnevale delle percussioni',104,carnevale()],['Orchestra: Inno alla gioia (Beethoven)',104,inno()],['Orchestra: Jingle Bells',112,jingle()]];
+async function seedOrch(force){if(!force&&store.get('seeded7',0))return;const have=new Set((await db('songs','readonly',o=>o.getAll())).map(s=>s.builtin));
+ for(const[name,speed,parts]of lista7()){if(have.has(name))continue;const s=await addXml(name,new Blob([toXml(parts,4)],{type:'text/xml'}));Object.assign(s,{builtin:name,folder:ORCH,speed,part:0,only:false,bal:true,zoom:.55,inst:['timp','mal','sd','bd','cym','tom','conga','tri','wood','tamb']});await save(s)}
+ store.set('seeded7',1);await refresh()}

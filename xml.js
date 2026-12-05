@@ -7,10 +7,10 @@ function xmlThumb(){const c=el('canvas',{width:300,height:400}),x=c.getContext('
 async function addXml(name,blob){const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,n:1,thumb:xmlThumb(),xml:true,ann:{},marks:[],bars:{},last:0};await db('files','readwrite',o=>o.put([blob],s.id));await save(s);return s}
 async function readXml(blob){const b=new Uint8Array(await blob.arrayBuffer());if(b[0]===80&&b[1]===75){let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return s}
  const enc=b[0]===255||b[0]===254?'utf-16':'utf-8';return new TextDecoder(enc).decode(b)}
-let guess=n=>[[/timp|pauk/i,'timp'],[/snare|rullante|caisse|tamburo|trommel/i,'sd'],[/bass ?drum|cassa|gran/i,'bd'],[/cym|piatt|becken/i,'cym'],[/xyl|silo|marim|vibra|glock/i,'mal'],[/triang/i,'tri'],[/tamb/i,'tamb'],[/wood|block/i,'wood'],[/conga|bongo/i,'conga'],[/tom/i,'tom'],[/drum|batter|percus/i,'sd']].find(([r])=>r.test(n))?.[1]||'tone';
+let guess=n=>[[/timp|pauk/i,'timp'],[/snare|rullante|caisse|tamburo|trommel/i,'sd'],[/bass ?drum|cassa|gran/i,'bd'],[/cym|piatt|becken/i,'cym'],[/xyl|silo|xilo|marim|vibra|glock/i,'mal'],[/triang/i,'tri'],[/tamb/i,'tamb'],[/wood|block/i,'wood'],[/conga|bongo/i,'conga'],[/tom/i,'tom'],[/drum|batter|percus/i,'sd']].find(([r])=>r.test(n))?.[1]||'tone';
 async function openXml(s){stop();const view=$('#xml');view.classList.add('on');$('#xTitle').textContent=s.name;$('#xBox').replaceChildren(el('p',{textContent:'Caricamento…',style:'color:#000;padding:20px'}));keepAwake();const me=X={s,playing:false,timers:[]};
  try{await loadScript('osmd.min.js');const data=await readXml((await db('files','readonly',o=>o.get(s.id)))[0]);if(X!==me)return;$('#xBox').replaceChildren();
-  const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay($('#xBox'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:true,followCursor:false,autoBeam:!!(s.builtin||s.demo)});await osmd.load(data);if(X!==me)return;me.osmd=osmd;
+  const osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay($('#xBox'),{autoResize:false,backend:'svg',drawTitle:false,drawPartNames:true,followCursor:false,autoBeam:!!(s.builtin||s.demo)});await osmd.load(data);if(X!==me)return;me.osmd=osmd;osmd.EngravingRules.AlwaysSetPreferredSkyBottomLineBackendAutomatically=false;osmd.EngravingRules.PreferredSkyBottomLineBatchCalculatorBackend=0;
   const ins=osmd.Sheet.Instruments;me.names=ins.map((i,k)=>i.Name?.trim()||'Parte '+(k+1));
   if(s.part===undefined){const k=me.names.findIndex(n=>guess(n)!=='tone');s.part=Math.max(0,k)}
   s.speed??=Math.round(osmd.Sheet.DefaultStartTempoInBpm||100);s.zoom??=.7;s.only??=true;
@@ -50,7 +50,7 @@ $('#xOnly').onclick=()=>{if(!xs())return;const s=X.s;if(s.only){s.only=false;s.b
 $('#xSpeed').oninput=e=>{if(!xs())return;const was=X.playing;xStop();X.s.speed=+e.target.value;$('#xBpm').textContent=X.s.speed;save(X.s);if(was)xStart()};
 const zoom=d=>{if(!xs())return;X.s.zoom=Math.max(.4,Math.min(1.8,X.s.zoom+d));xDraw()};$('#xIn').onclick=()=>zoom(.15);$('#xOut').onclick=()=>zoom(-.15);
 $('#xOpt').onclick=()=>{if(!xs())return;xStop();const s=X.s,bars=X.steps.at(-1)?.bar+1||1,t=(label,k)=>btn(label,function(){s[k]=!s[k];this.classList.toggle('on',s[k]);save(s)},'opt'+(s[k]?' on':''));
- sheet('⚙️ Opzioni',row(pick('Suono della mia parte',[['','Automatico'],['tone','Nota'],...INST.filter(i=>i[0]!=='kit').map(i=>[i[0],instName(i[0])])],s.timbre||'',v=>{s.timbre=v;save(s)})),row(t('⏱ Click','click'),t('🔇 Altri muti (vista Tutti)','mute')),
+ sheet('⚙️ Opzioni',volRow(),row(pick('Suono della mia parte',[['','Automatico'],['tone','Nota'],...INST.filter(i=>i[0]!=='kit').map(i=>[i[0],instName(i[0])])],s.timbre||'',v=>{s.timbre=v;save(s)})),row(t('⏱ Click','click'),t('🔇 Altri muti (vista Tutti)','mute')),
  row(field(`Parti dalla battuta (1-${bars})`,(X.steps[X.at]?.bar||0)+1,v=>{const i=X.steps.findIndex(p=>p.bar>=v-1);seek(Math.max(0,i));$('#xBar').textContent='batt. '+v})))};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)xStop()});
 async function demo(){const note=(step,oct,dur,type,x='')=>`<note>${x||`<pitch><step>${step}</step><octave>${oct}</octave></pitch>`}<duration>${dur}</duration><type>${type}</type></note>`,rest='<note><rest/><duration>2</duration><type>quarter</type></note>';

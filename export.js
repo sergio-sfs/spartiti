@@ -9,7 +9,7 @@ const jpg=async c=>({w:c.width,h:c.height,data:new Uint8Array(await(await new Pr
 async function pagesOfImage(s,progress){const d=await openDoc(await db('files','readonly',o=>o.get(s.id))),out=[];
  for(let i=0;i<d.n;i++){progress(`Pagina ${i+1} di ${d.n}…`);const[w,h]=await d.size(i),c=el('canvas');await d.paint(i,c,Math.round(w>h?1750:1240));const x=c.getContext('2d');(s.ann?.[i]||[]).forEach(a=>paintOne(x,a,c.width,c.height));out.push(await jpg(c))}d.end();return out}
 async function pagesOfXml(s,progress){progress('Impagino lo spartito…');await loadScript('osmd.min.js');const data=await readXml((await db('files','readonly',o=>o.get(s.id)))[0]),host=el('div',{style:'position:fixed;left:-9999px;top:0;width:800px;background:#fff'});document.body.append(host);
- try{const o=new opensheetmusicdisplay.OpenSheetMusicDisplay(host,{autoResize:false,backend:'svg',drawPartNames:true,pageFormat:'A4_P',drawTitle:false,autoBeam:!!(s.builtin||s.demo)});await o.load(data);o.Sheet.Instruments.forEach((i,k)=>i.Visible=!s.only||k===(s.part||0));o.zoom=1;o.render();
+ try{const o=new opensheetmusicdisplay.OpenSheetMusicDisplay(host,{autoResize:false,backend:'svg',drawPartNames:true,pageFormat:'A4_P',drawTitle:false,autoBeam:!!(s.builtin||s.demo)});o.EngravingRules.AlwaysSetPreferredSkyBottomLineBackendAutomatically=false;o.EngravingRules.PreferredSkyBottomLineBatchCalculatorBackend=0;await o.load(data);o.Sheet.Instruments.forEach((i,k)=>i.Visible=!s.only||k===(s.part||0));o.zoom=1;o.render();
   const svgs=[...host.querySelectorAll('svg')],out=[];
   for(let p=0;p<svgs.length;p++){progress(`Pagina ${p+1} di ${svgs.length}…`);const svg=svgs[p],r=svg.getBoundingClientRect(),copy=svg.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');const W=1240,k=W/r.width,H=Math.round(r.height*k);copy.setAttribute('width',W);copy.setAttribute('height',H);if(!copy.getAttribute('viewBox'))copy.setAttribute('viewBox',`0 0 ${r.width} ${r.height}`);
    const img=await loadImg(new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml'})).catch(async()=>{throw Error('Impaginazione non riuscita')}),c=el('canvas',{width:W,height:H}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(img,0,0,W,H);URL.revokeObjectURL(img.src);
@@ -28,7 +28,7 @@ async function shareSheet(s){const file=new File([JSON.stringify({songs:[await p
 const menuOld=songMenu;songMenu=s=>{menuOld(s);const l=$('#sbody .list');l.lastChild.before(btn('🖨 PDF e stampa',()=>pdfSheet(s)),btn('📤 Condividi brano',()=>shareSheet(s)))};
 $('#xOpt').addEventListener('click',()=>{if(X?.osmd){const s=X.s;$('#sbody').append(crow(btn('🖨 PDF e stampa',()=>pdfSheet(s)),btn('📤 Condividi',()=>shareSheet(s))))}});
 /* impostazioni generali; il ritardo del microfono (lat) resta proprio di ogni dispositivo */
-const SETTINGS=['colors','met','night','fit','screenOn','sens','goal'];
+const SETTINGS=['colors','met','night','fit','screenOn','sens','goal','vol'];
 function backupSettings(){return Object.fromEntries(SETTINGS.filter(k=>localStorage.getItem('bk_'+k)!==null).map(k=>[k,store.get(k,null)]))}
 /* ripristino: accetta anche da «Importa» e non duplica i brani inclusi */
 async function restore(file){const j=JSON.parse(await file.text());if(!Array.isArray(j.songs))throw Error();for(const{s,f,au}of j.songs){const blob=async u=>(await fetch(u)).blob(),blobs=await Promise.all(f.map(blob)),audioBlob=au&&await blob(au);

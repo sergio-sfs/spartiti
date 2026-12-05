@@ -43,3 +43,4 @@ nav button,#bottom button{flex:1;flex-direction:column;gap:0;border:0;background
 .rud{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.rud svg{width:100%;max-width:520px;display:block;margin-top:4px}.rud.sel{border-color:var(--ac)}
 #meter{width:100%;height:110px;background:#0a0b0e;border-radius:12px}#ms{font-size:54px;font-weight:800;text-align:center}
 header{align-items:center;gap:6px}header h1{font-size:22px;white-space:nowrap}header>span{display:flex;align-items:center;gap:4px}header button{padding:8px;min-width:40px}header .ver{font-size:11px}
+@media(max-width:400px){header{padding-left:10px;padding-right:8px}header h1{font-size:19px}header>span{gap:3px}header button{padding:7px 5px;min-width:36px}}
