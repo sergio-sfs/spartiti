@@ -1,5 +1,5 @@
 'use strict';
-const APP_V='1.1';
+const APP_V='1.2';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
@@ -152,6 +152,18 @@ $$('nav button[data-t]').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x
 syncBpm();drawLog();refresh();
 $$('.ver').forEach(e=>e.textContent='v'+APP_V);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+/* guida */
+const GUIDA=[
+['🚀 Primi passi',['Premi «＋ Importa» e scegli uno o più PDF, oppure foto dello spartito.','Più foto scelte insieme diventano un unico brano, in ordine di nome.','Tocca la copertina per aprirlo. Con ⋯ rinomini, metti in una cartella, segni come preferito o elimini.','Per installarla: iPhone/iPad Safari → Condividi → «Aggiungi alla schermata Home»; Android Chrome → ⋮ → «Installa app».']],
+['📖 Lettura',['Tocca a destra o scorri verso sinistra: pagina avanti. Tocca a sinistra: indietro.','Tocca al centro per nascondere o mostrare i comandi.','🌙 modalità notte. ⤢ passa da pagina intera a tutta larghezza.','In orizzontale su tablet, con pagina intera, vedi due pagine.','Pedali Bluetooth che inviano frecce o Pagina su/giù: voltano pagina.']],
+['✏️ Note e 🔖 Salti',['✏️ Note: penna, evidenziatore, timbri R, L, accento, f, p, occhiali, attenzione.','🧽 cancella, ↶ annulla l’ultima nota, ✓ chiude.','🔖 Salti: salva la pagina come Segno, Coda o Ritornello e ci torni con un tocco.']],
+['⏱ Metronomo',['▶ avvia e ferma. Il pulsante con i bpm apre le impostazioni.','TAP: batti più volte per impostare la velocità.','Tocca i numeri dei battiti per scegliere: accento, normale, muto.','Scalata di velocità: aumenta i bpm ogni tot battute fino al massimo.','Battute fantasma: il click tace per alcune battute e devi tenere il tempo.','Ogni brano ricorda il suo metronomo.']],
+['📄 Voltapagina automatico',['Premi 📄 Auto, attivalo e indica quante battute ha ogni pagina (di partenza 16).','Funziona con il metronomo avviato; il conteggio iniziale non viene contato.']],
+['🎯 Precisione',['Usa le cuffie, meglio con filo, così il microfono non sente il click.','Premi «Avvia», consenti il microfono e suona un colpo per ogni click.','La prima volta suona almeno 8 colpi a tempo e premi «Calibra ritardo».','Se non rileva i colpi abbassa la Soglia; se rileva rumori alzala.','Verde: ottimo (meno di 20 ms). Giallo: discreto. Rosso: da migliorare.']],
+['✋ Rudimenti e 📈 Diario',['Tocca un rudimento e premi «Avvia»: R = destra, L = sinistra, > = accento.','Il Diario conta il tempo con il metronomo acceso: oggi, ultimi 7 giorni, giorni di fila.','Imposta l’obiettivo giornaliero: la barra diventa verde quando lo raggiungi.']],
+['💾 Backup e aggiornamenti',['Spartiti e note restano solo sul dispositivo. In Diario usa «Esporta tutto» per salvarli.','«Ripristina» ricarica un backup, anche su un altro dispositivo.','L’app si aggiorna da sola quando c’è internet; la versione è in alto.']],
+['🛠 Problemi',['Nessun suono: alza il volume e controlla il silenzioso.','Microfono assente: consentilo nelle impostazioni del browser o del dispositivo.','Versione vecchia: chiudi del tutto l’app e riaprila con internet attivo.']]];
+$('#help').onclick=()=>sheet('❓ Guida · v'+APP_V,...GUIDA.map(([t,l],i)=>el('details',{open:i===0},el('summary',{textContent:t}),el('ul',{},...l.map(x=>el('li',{textContent:x}))))));
 /* aggiornamento automatico: mai mentre si legge, si suona o c'è una finestra aperta */
 let newV=null;
 const idle=()=>!cur&&!running&&!mic.on&&!$('#sheet').classList.contains('on');

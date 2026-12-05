@@ -10,6 +10,7 @@ header{display:flex;justify-content:space-between;align-items:baseline;padding:c
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}.card .th{aspect-ratio:3/4;background:#fff center top/cover;display:block}
 .card .nm{padding:8px 40px 8px 10px;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.card .nm small{display:block;color:var(--mu)}.card .more{position:absolute;right:2px;bottom:4px;border:0;background:none}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}summary{cursor:pointer;font-weight:700}details ul{margin:8px 0 0;padding-left:18px}details li{margin:5px 0}
 .empty{grid-column:1/-1;text-align:center;padding:50px 10px;color:var(--mu)}
 nav{position:absolute;bottom:0;left:0;right:0;display:flex;background:#14161c;border-top:1px solid var(--line);padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}
 nav button,#bottom button{flex:1;flex-direction:column;gap:0;border:0;background:none;padding:4px}small{font-size:11px}nav button.on{color:var(--ac)}
