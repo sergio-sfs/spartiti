@@ -5,7 +5,7 @@ function toXml(parts,beats){let list='',body='';parts.forEach(([name,clef,bars],
  body+=`<part id="${id}">`+bars.map((bar,m)=>{const tk=bar.trim().split(/\s+/);let trip=0;const notes=tk.map((x,i)=>{let[n,d,hand]=x.split(':');const acc=n.startsWith('>');if(acc)n=n.slice(1);const[len,type]=DUR[d];
    const head=n==='r'?'<rest/>':n==='x'?'<unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>':`<pitch><step>${n[0]}</step><octave>${n.at(-1)}</octave></pitch>`;
    let tm='',tu='';if(d==='t'){tm='<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>';const k=trip++%3;if(k===0)tu='<tuplet type="start"/>';if(k===2)tu='<tuplet type="stop"/>'}
-   const nt=(acc?'<articulations><accent/></articulations>':'')+tu;return`<note>${head}<duration>${len}</duration><type>${type}</type>${d==='q.'?'<dot/>':''}${tm}${nt?`<notations>${nt}</notations>`:''}${hand?`<lyric><text>${hand}</text></lyric>`:''}</note>`}).join('');
+   const nt=(acc?'<articulations><accent/></articulations>':'')+tu;return`<note>${head}<duration>${len}</duration><type>${type}</type>${d.endsWith('.')?'<dot/>':''}${tm}${nt?`<notations>${nt}</notations>`:''}${hand?`<lyric><text>${hand}</text></lyric>`:''}</note>`}).join('');
   return`<measure number="${m+1}">${m?'':`<attributes><divisions>12</divisions><time><beats>${beats}</beats><beat-type>4</beat-type></time><clef>${clef==='bass'?'<sign>F</sign><line>4</line>':clef==='perc'?'<sign>percussion</sign>':'<sign>G</sign><line>2</line>'}</clef></attributes>`}${notes}</measure>`}).join('')+'</part>'});
  return`<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><part-list>${list}</part-list>${body}</score-partwise>`}
 /* melodia compatta: "E E F G" = quarti, ottava 4 */
@@ -29,6 +29,5 @@ const BRANI=[
 async function seed(force){if(!force&&store.get('seeded',0))return;const have=await db('songs','readonly',o=>o.getAll());
  for(const[name,speed,beats,parts]of BRANI){if(have.some(s=>s.builtin===name))continue;const s=await addXml(name,new Blob([toXml(parts,beats)],{type:'text/xml'}));Object.assign(s,{builtin:name,folder:'Brani inclusi',speed,part:0,only:true,inst:parts.length>1?['mal','timp','sd']:['sd']});await save(s)}
  store.set('seeded',1);await refresh()}
-addEventListener('DOMContentLoaded',()=>seed().catch(console.error));
 const findBase=$('#bFind').onclick;
 $('#bFind').onclick=()=>{findBase();$('#sbody').append(crow(btn('📚 Ripristina i 10 brani inclusi',async()=>{await seed(true);close();folder='Brani inclusi';draw()})))};
