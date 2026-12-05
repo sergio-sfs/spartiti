@@ -1,5 +1,5 @@
 'use strict';
-const APP_V='1.21';
+const APP_V='1.22';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const btn=(t,f,c='')=>el('button',{textContent:t,className:c,onclick:f,type:'button'});
@@ -17,11 +17,13 @@ const row=(...k)=>el('div',{className:'row'},...k),crow=(...k)=>el('div',{classN
 const field=(label,value,fn,type='number')=>el('label',{},label,el('input',{type,value,onchange:e=>fn(type==='number'?+e.target.value:e.target.value)}));
 function ask(title,value,fn){const i=el('input',{value,style:'flex:1'});sheet(title,row(i,btn('OK',()=>{close();fn(i.value.trim())},'pri')));i.focus()}
 /* library */
-let songs=[],folder='Tutti';
+let songs=[],folder='Tutti',instFilter='';
 async function refresh(){songs=(await db('songs','readonly',o=>o.getAll())).sort((a,b)=>a.name.localeCompare(b.name,'it'));draw()}
-function draw(){const fs=['Tutti','★',...new Set(songs.map(s=>s.folder).filter(Boolean)),...new Set(songs.flatMap(s=>(s.inst||[]).map(instName)))];if(!fs.includes(folder))folder='Tutti';
+function draw(){const fs=['Tutti','★',...new Set(songs.map(s=>s.folder).filter(Boolean))];
+ const ids=INST.map(i=>i[0]).filter(id=>songs.some(s=>s.inst?.includes(id)));if(!ids.includes(instFilter))instFilter='';
+ $('#instF').replaceChildren(el('option',{value:'',textContent:'🥁 Tutti gli strumenti'}),...ids.map(id=>el('option',{value:id,textContent:INST.find(i=>i[0]===id)[2]+' '+instName(id)})));$('#instF').value=instFilter;if(!fs.includes(folder))folder='Tutti';
  $('#chips').replaceChildren(...fs.map(f=>btn(f,()=>{folder=f;draw()},f===folder?'opt on':'')));
- const q=$('#q').value.toLowerCase(),l=songs.filter(s=>(folder==='Tutti'||(folder==='★'?s.fav:s.folder===folder||(s.inst||[]).some(i=>instName(i)===folder)))&&(s.name+' '+(s.folder||'')).toLowerCase().includes(q));
+ const q=$('#q').value.toLowerCase(),l=songs.filter(s=>(folder==='Tutti'||(folder==='★'?s.fav:s.folder===folder))&&(!instFilter||s.inst?.includes(instFilter))&&(s.name+' '+(s.folder||'')).toLowerCase().includes(q));
  $('#grid').replaceChildren(...l.map(s=>{const th=el('div',{className:'th',onclick:()=>openSong(s)});if(s.thumb)th.style.backgroundImage=`url(${s.thumb})`;
   return el('div',{className:'card'},th,el('div',{className:'nm'},(s.fav?'★ ':'')+s.name,el('small',{textContent:[instIcons(s),s.folder||'—',s.xml?'interattivo':s.n+' pag.'].filter(Boolean).join(' · ')})),btn('⋯',()=>songMenu(s),'more'))}));
  if(!l.length)$('#grid').append(el('div',{className:'empty',textContent:songs.length?'Nessun brano trovato.':'Libreria vuota. Premi «Importa» e scegli PDF o foto degli spartiti.'}))}
@@ -38,7 +40,7 @@ async function addSong(name,blobs){const d=await openDoc(blobs),c=el('canvas');a
 $('#file').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;const imgs=f.filter(x=>x.type.startsWith('image/')),pdfs=f.filter(x=>x.type==='application/pdf'||/\.pdf$/i.test(x.name)),xmls=f.filter(isXml);
  if(!imgs.length&&!pdfs.length&&!xmls.length)return sheet('Formato non supportato',el('p',{textContent:'Scegli PDF, foto o file MusicXML (.musicxml, .mxl).'}));
  try{navigator.storage?.persist?.();for(const x of xmls)await addXml(x.name.replace(/\.\w+$/,''),x);for(const p of pdfs)await addSong(p.name.replace(/\.pdf$/i,''),[p.type?p:new Blob([p],{type:'application/pdf'})]);if(imgs.length)await addSong(imgs[0].name.replace(/\.\w+$/,''),imgs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})))}catch(err){sheet('Importazione non riuscita',el('p',{textContent:err.message||String(err)}))}refresh()};
-$('#q').oninput=draw;
+$('#q').oninput=draw;$('#instF').onchange=e=>{instFilter=e.target.value;draw()};
 /* reader */
 let cur=null,doc=null,page=0,fit=store.get('fit','page'),token=0,shown=1,wake=null;
 async function openSong(s){if(s.xml)return openXml(s);try{const b=await db('files','readonly',o=>o.get(s.id));doc=await openDoc(b)}catch(e){return sheet('Impossibile aprire',el('p',{textContent:e.message}))}
@@ -184,13 +186,13 @@ function themes(){const col=(label,k)=>row(el('label',{className:'row between',s
 paintTheme();$('#theme').onclick=themes;
 /* guida */
 const GUIDA=[
-['🚀 Primi passi',['Trovi 131 brani già inclusi, divisi in cartelle: scorri di lato le etichette in alto.','Premi «＋ Importa» per aggiungere PDF, foto, MusicXML o file ricevuti da Bacchette.','Più foto scelte insieme diventano un unico brano, in ordine di nome.','Tocca la copertina per aprirlo. Con ⋯ rinomini, metti in una cartella, segni come preferito o elimini.','Per installarla: iPhone/iPad Safari → Condividi → «Aggiungi alla schermata Home»; Android Chrome → ⋮ → «Installa app».']],
+['🚀 Primi passi',['Trovi 131 brani già inclusi: filtra per strumento col menu e per cartella scorrendo di lato le etichette.','Premi «＋ Importa» per aggiungere PDF, foto, MusicXML o file ricevuti da Bacchette.','Più foto scelte insieme diventano un unico brano, in ordine di nome.','Tocca la copertina per aprirlo. Con ⋯ rinomini, metti in una cartella, segni come preferito o elimini.','Per installarla: iPhone/iPad Safari → Condividi → «Aggiungi alla schermata Home»; Android Chrome → ⋮ → «Installa app».']],
 ['📖 Lettura',['Tocca a destra o scorri verso sinistra: pagina avanti. Tocca a sinistra: indietro.','Tocca al centro per nascondere o mostrare i comandi.','🌙 modalità notte. ⤢ passa da pagina intera a ingrandito 150% e 220% (in orizzontale anche tutta larghezza).','Da ingrandito trascina col dito; toccando a destra avanzi lungo la riga, poi in basso, poi di pagina.','In orizzontale su tablet, con pagina intera, vedi due pagine.','Pedali Bluetooth che inviano frecce o Pagina su/giù: voltano pagina.']],
 ['✏️ Note e 🔖 Salti',['✏️ Note: penna, evidenziatore, timbri R, L, accento, f, p, occhiali, attenzione, «Aa» per il testo e timbri viola per i cambi di strumento.','🧽 cancella, ↶ annulla l’ultima nota, ✓ chiude.','🔖 Salti: salva la pagina come Segno, Coda o Ritornello e ci torni con un tocco.']],
 ['🔍 Cerca e annotazioni',['PDF e foto: in ✏️ Note «Aa» scrive un testo dove tocchi.','🔍 nel lettore: vai a una pagina o cerca nelle tue note, nei salti e nel testo del PDF (le scansioni non ne hanno).','Interattivi: tocca una battuta per evidenziarla, scrivere una nota o partire da lì. 🔍 va a una battuta e cerca le note.']],
 ['🎼 Spartiti interattivi',['Sono i brani con cursore e suono: quelli inclusi e i file MusicXML (.musicxml, .mxl) che importi.','Scegli lo strumento o la mano in alto; 👤 mostra solo quella parte, 👥 tutte con la tua in evidenza nel volume.','▶ fa un conteggio, poi il cursore avanza e senti le note. Regola la velocità per studiare piano; A− e A+ cambiano la grandezza.','⚙️: timbro, click, ripetizione, battuta di partenza, PDF e condivisione.','Tocca una battuta per annotarla o partire da lì.','PDF e foto restano immagini: l’app non ne ricava le note. I suoni sono sintetici.']],
 ['📚 Brani inclusi (131)',['Brani inclusi, Timpani, Marimba, Groove moderni: melodie, studi e ritmi per batteria.','Pianoforte (50): melodie, scale, arpeggi e studi, a due mani.','Altre percussioni (50): vibrafono, glockenspiel, congas, grancassa, tom, piatti, triangolo, tamburello, woodblock.','Sono versioni semplificate o studi scritti per l’app.','Se li elimini, li recuperi da «Spartiti gratis» → «Ripristina i brani inclusi».','Per altri brani cerca file MusicXML su MuseScore (alcuni richiedono account o abbonamento). Su PC, Audiveris converte un PDF in MusicXML, con errori da correggere.']],
-['🥁 Strumenti',['Con ⋯ → Strumenti assegni gli strumenti a ogni parte e filtri la libreria.','Lo spartito non cambia: importa la parte di ogni strumento. Per i cambi nella stessa parte usa i timbri viola in ✏️ Note.','In 🔊 Suono scegli il timbro con cui sentire i ritmi trascritti (suoni sintetici).','🎹 Note di riferimento, in Rudimenti o in Suono, aiuta con timpani e tastiere.']],
+['🥁 Strumenti',['Con ⋯ → Strumenti assegni gli strumenti a ogni parte e filtri la libreria dal menu strumenti.','Lo spartito non cambia: importa la parte di ogni strumento. Per i cambi nella stessa parte usa i timbri viola in ✏️ Note.','In 🔊 Suono scegli il timbro con cui sentire i ritmi trascritti (suoni sintetici).','🎹 Note di riferimento, in Rudimenti o in Suono, aiuta con timpani e tastiere.']],
 ['⏱ Metronomo',['▶ avvia e ferma. Il pulsante con i bpm apre le impostazioni.','TAP: batti più volte per impostare la velocità.','Tocca i numeri dei battiti per scegliere: accento, normale, muto.','Scalata di velocità: aumenta i bpm ogni tot battute fino al massimo.','Battute fantasma: il click tace per alcune battute e devi tenere il tempo.','Ogni brano ricorda il suo metronomo.']],
 ['📍 Segnalino e voltapagina',['Con il metronomo avviato la linea rossa segue il punto di lettura; la battuta in corso è evidenziata.','Premi 📍 Segno: indica le battute per riga e correggi le righe diverse. «▶ da qui» riparte da una riga.','Se le righe non sono riconosciute bene, usa «Segna righe a mano»: tocca inizio e fine di ogni riga, in ordine.','Attiva «Voltapagina automatico» per girare pagina alla fine dell’ultima riga.','Le battute di una riga sono considerate di uguale larghezza. Ritornelli e salti vanno gestiti con 🔖 o «▶ da qui».']],
 ['🔊 Suono',['Ritmi trascritti: «Suona le note» riproduce il tamburo insieme al segnalino, alla velocità che vuoi.','Con PDF e foto abbina un file audio o registra l’esecuzione: puoi rallentare e ripetere.','L’audio abbinato non è sincronizzato col segnalino.','I ritmi trascritti prima della v1.8 vanno trascritti di nuovo per suonare le note.']],
