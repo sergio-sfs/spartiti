@@ -58,7 +58,8 @@ const quante=()=>origDi(X.s).sez.length,pronto=()=>X?.cache&&X.cache.size===quan
 const velocita=(k)=>{const o=origDi(X.s);return Math.round(X.s.speed/o.sez[X.s.sez||0][2]*o.sez[k][2])};
 const bAll=btn('⬇ Tutto',async()=>{if(!X?.s.orig)return;if(X.cache){X.cache=null;store.set('intero',false);etichettaTutto();return toast('Torno a caricare una parte alla volta')}store.set('intero',true);await caricaIntero()});bAll.id='xAll';$('#xSecRow').append(bAll);
 function etichettaTutto(t){bAll.textContent=t||(pronto()?'✅ Intero':'⬇ Tutto');bAll.classList.toggle('pri',!!pronto())}
-async function caricaIntero(){const me=X;if(!me?.s.orig||me.caricando)return;xStop();me.caricando=true;me.cache=new Map();const o=origDi(me.s),n=o.sez.length;
+async function caricaIntero(){const me=X;if(!me?.s.orig||me.caricando)return;
+ if(me.names.length>6&&!leggero(me.s)&&matchMedia('(pointer:coarse)').matches)return toast('Troppa memoria per la partitura completa: attiva ⚙️ → Leggera, poi «⬇ Tutto»');xStop();me.caricando=true;me.cache=new Map();const o=origDi(me.s),n=o.sez.length;
  try{for(let k=0;k<n;k++){etichettaTutto(`⏳ ${k+1}/${n}`);await new Promise(r=>setTimeout(r,40));if(X!==me)return;me.cache.set(k,await impagina(me,o,k))}if(X===me){etichettaTutto();toast('✅ Brano intero in memoria')}}
  catch(e){console.error(e);if(X===me){me.cache=null;etichettaTutto();toast('Non riesco a caricarlo tutto: continuo una parte alla volta')}}finally{me.caricando=false}}
 const apriParti=openXml;openXml=async s=>{await apriParti(s);if(X?.s!==s)return;etichettaTutto();if(s.orig&&X.steps&&store.get('intero',false))await caricaIntero()};
@@ -76,3 +77,8 @@ const avviaBase=xStart;xStart=()=>{const me=X;if(!me?.steps?.length||me.caricand
  const t0=ac.currentTime,c=ac;setTimeout(()=>{if(X!==me||!me.playing||me.prova||ac!==c||c.currentTime-t0>.1||document.hidden)return;const at=me.at;xStop();try{c.close()}catch{}ac=null;audio();seek(at);xStart()},900)};
 /* velocità: si riparte quando si lascia il cursore */
 {const v=$('#xSpeed');let riprendi=false;v.oninput=()=>{if(!X?.osmd)return;if(X.playing){riprendi=true;xStop()}X.s.speed=+v.value;$('#xBpm').textContent=v.value};v.onchange=()=>{if(!X?.osmd)return;save(X.s);if(riprendi){riprendi=false;xStart()}}}
+/* se l'app si è chiusa da sola durante un'esecuzione, alla riapertura si alleggerisce */
+const fermaSegno=xStop;xStop=()=>{fermaSegno();store.set('inEsec',0)};
+const avvioSegno=xStart;xStart=()=>{avvioSegno();if(X?.playing&&X.s.orig)store.set('inEsec',X.s.id)};
+addEventListener('pagehide',()=>store.set('inEsec',0));
+{const id=store.get('inEsec',0);if(id){store.set('inEsec',0);store.set('intero',false);db('songs','readonly',o=>o.getAll()).then(async()=>{for(let i=0;i<50&&!songs.length;i++)await new Promise(r=>setTimeout(r,200));const s=songs.find(x=>x.id===id);if(s){s.leggero=true;await save(s)}toast('L’app si era chiusa durante l’esecuzione: ho attivato la modalità leggera')})}}

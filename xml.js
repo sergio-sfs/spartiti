@@ -16,7 +16,10 @@ async function openXml(s){stop();const view=$('#xml');view.classList.add('on');$
   s.speed??=Math.round(osmd.Sheet.DefaultStartTempoInBpm||100);s.zoom??=.7;s.only??=true;
   $('#xPart').replaceChildren(...me.names.map((n,k)=>el('option',{value:k,textContent:n})));$('#xPart').value=s.part;xDraw()}
  catch(e){console.error(e);$('#xBox').replaceChildren(el('p',{textContent:'Spartito non leggibile. Serve un file MusicXML (.musicxml, .mxl).',style:'color:#000;padding:20px'}))}}
-function xDraw(){const{osmd,s}=X;xStop();osmd.Sheet.Instruments.forEach((i,k)=>i.Visible=!s.only||k===s.part);osmd.zoom=s.zoom;osmd.render();osmd.cursor.show();X.steps=timeline();osmd.cursor.reset();X.at=0;X.sys=null;$('#xBar').textContent='';lights();
+/* modalità leggera: con tanti strumenti si disegna solo la propria parte (si sentono tutti): molta meno memoria */
+const leggero=s=>(X?.names?.length||0)>6&&(s.leggero??matchMedia('(pointer:coarse)').matches);
+const mostrata=(p,s)=>!(s.only||leggero(s))||p===s.part,grande=s=>s.zoom*(leggero(s)&&!s.only?1.6:1);
+function xDraw(){const{osmd,s}=X;xStop();osmd.Sheet.Instruments.forEach((i,k)=>i.Visible=mostrata(k,s));osmd.zoom=grande(s);osmd.render();osmd.cursor.show();X.steps=timeline();osmd.cursor.reset();X.at=0;X.sys=null;$('#xBar').textContent='';lights();
  $('#xOnly').textContent=s.only?'👤 Solo parte':s.bal?'⚖️ Pari':'👥 Risalto';$('#xBpm').textContent=s.speed;$('#xSpeed').value=s.speed;loopBtn();save(s)}
 const loopBtn=()=>{const b=$('#xLoop'),s=X.s;b.classList.toggle('pri',!!s.loop);b.textContent=(s.loop&&s.range?'🔂 '+s.range.join('-'):'🔁')+(s.loop&&s.prog?.on?' 📈':'');b.setAttribute('aria-pressed',!!s.loop)};
 /* passi da suonare: tutto lo spartito oppure solo le battute scelte */
@@ -30,7 +33,10 @@ $('#xLoop').onclick=()=>{if(!X?.steps?.length)return;xStop();const s=X.s,bars=X.
   row(field('Da ♩',s.speed,v=>{s.speed=vel(v);$('#xSpeed').value=s.speed;$('#xBpm').textContent=s.speed;save(s)}),field('Fino a ♩',p.a,v=>{p.a=vel(v);save(s)})),
   row(field('Aumento ♩',p.passo,v=>{p.passo=Math.max(1,Math.min(40,Math.round(v)||5));save(s)}),field('Ogni … giri',p.ogni,v=>{p.ogni=Math.max(1,Math.min(20,Math.round(v)||1));save(s)})),
   crow(inter('⏱ Conteggio tra i giri: sì','⏱ Conteggio tra i giri: no','conta'),inter('🏁 All’obiettivo: fermati','🔁 All’obiettivo: continua','fine')),crow(btn('▶ Avvia',avvia,'pri')))};
-function timeline(o=X.osmd){const c=o.cursor,steps=[],ins=o.Sheet.Instruments;c.reset();let guard=0;
+function timeline(o=X.osmd){const c=o.cursor,steps=[],ins=o.Sheet.Instruments;
+ /* con parti nascoste il cursore deve passare comunque da tutte le note, per suonare tutti */
+ if(ins.every(x=>x.Visible!==false))delete c.next;else c.next=function(){this.iterator.moveToNext();this.update()};
+ c.reset();let guard=0;
  while(!c.iterator.EndReached&&guard++<20000){const it=c.iterator,notes=[];for(const v of it.CurrentVoiceEntries||[])for(const n of v.Notes){if(n.isRest()||(n.NoteTie&&n.NoteTie.StartNote!==n))continue;const part=ins.indexOf(n.ParentStaffEntry.ParentStaff.ParentInstrument);let len=n.Length.RealValue;if(n.NoteTie)len=n.NoteTie.Notes.reduce((a,x)=>a+x.Length.RealValue,0);notes.push({part,len,h:n.halfTone,acc:(v.Articulations||[]).some(a=>(a.articulationEnum??a)<=1)})}
   steps.push({t:(it.currentEnrolledTimestamp||it.CurrentEnrolledTimestamp||it.currentTimeStamp).RealValue,bar:it.CurrentMeasureIndex,notes,len:Math.max(0,...(it.CurrentVoiceEntries||[]).flatMap(v=>v.Notes.map(n=>n.Length.RealValue)))});c.next()}
  steps.forEach((p,i)=>p.d=i+1<steps.length?Math.max(0,steps[i+1].t-p.t):p.len);return steps}
@@ -75,7 +81,7 @@ $('#xOnly').onclick=()=>{if(!xs())return;const s=X.s;if(s.only){s.only=false;s.b
 $('#xSpeed').oninput=e=>{if(!xs())return;const was=X.playing;xStop();X.s.speed=+e.target.value;$('#xBpm').textContent=X.s.speed;save(X.s);if(was)xStart()};
 const zoom=d=>{if(!xs())return;X.s.zoom=Math.max(.4,Math.min(1.8,X.s.zoom+d));xDraw()};$('#xIn').onclick=()=>zoom(.15);$('#xOut').onclick=()=>zoom(-.15);
 $('#xOpt').onclick=()=>{if(!xs())return;xStop();const s=X.s,bars=X.steps.at(-1)?.bar+1||1,t=(label,k)=>btn(label,function(){s[k]=!s[k];this.classList.toggle('on',s[k]);save(s)},'opt'+(s[k]?' on':''));
- sheet('⚙️ Opzioni',volRow(),row(pick('Suono della mia parte',[['','Automatico'],['tone','Nota'],...INST.filter(i=>i[0]!=='kit').map(i=>[i[0],instName(i[0])])],s.timbre||'',v=>{s.timbre=v;save(s)})),row(t('⏱ Click','click'),t('🔇 Altri muti (vista Risalto)','mute')),
+ sheet('⚙️ Opzioni',volRow(),row(pick('Suono della mia parte',[['','Automatico'],['tone','Nota'],...INST.filter(i=>i[0]!=='kit').map(i=>[i[0],instName(i[0])])],s.timbre||'',v=>{s.timbre=v;save(s)})),row(t('⏱ Click','click'),t('🔇 Altri muti (vista Risalto)','mute')),...(X.names.length>6?[row(btn(leggero(s)?'🪶 Leggera: vedi la tua parte, senti tutti':'🎼 Partitura completa (usa più memoria)',()=>{s.leggero=!leggero(s);save(s);close();xDraw()},'opt'+(leggero(s)?' on':'')))]:[]),
  row(field(`Parti dalla battuta (1-${bars})`,(X.steps[X.at]?.bar||0)+1,v=>{const i=X.steps.findIndex(p=>p.bar>=v-1);seek(Math.max(0,i));$('#xBar').textContent='batt. '+v})))};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)xStop()});
 async function demo(){const note=(step,oct,dur,type,x='')=>`<note>${x||`<pitch><step>${step}</step><octave>${oct}</octave></pitch>`}<duration>${dur}</duration><type>${type}</type></note>`,rest='<note><rest/><duration>2</duration><type>quarter</type></note>';
