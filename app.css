@@ -48,3 +48,4 @@ header{align-items:center;gap:6px}header h1{font-size:22px;white-space:nowrap}he
 #xTitle,#title{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:1.25;cursor:pointer;overflow-wrap:anywhere}
 #xTitle,#title{height:2.5em}#xBar{min-width:54px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 .xbar[hidden]{display:none}
+#t-lib .row:has(#bDir){flex-wrap:wrap}#bDir{order:3;flex-basis:100%}
